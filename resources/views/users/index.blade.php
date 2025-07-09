@@ -23,8 +23,11 @@
                 <td>{{ $user->email }}</td>
                 <td>{{ $user->getRoleNames()->first() }}</td>
                 <td>
-                    {{ optional($user->department)->department_code }} -
-                    {{ optional($user->department)->name }}
+                    @if($user->department)
+                        {{ $user->department->department_code }} - {{ $user->department->name }}
+                    @else
+                        <span class="text-danger">No Department</span>
+                    @endif
                 </td>
             </tr>
             @endforeach

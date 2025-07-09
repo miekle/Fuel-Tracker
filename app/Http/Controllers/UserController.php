@@ -34,9 +34,18 @@ class UserController extends Controller
             'assigned_department_id' => 'nullable|exists:departments,id',
         ]);
 
+        // Require assigned_department_id if role is staff
+        if ($data['role'] === 'staff' && empty($data['assigned_department_id'])) {
+            return back()->withErrors(['assigned_department_id' => 'Department is required for staff users.'])->withInput();
+        }
+
         $user = User::create([
-            ...$data,
-            'password' => Hash::make($data['password'])
+            'first_name' => $data['first_name'],
+            'last_name' => $data['last_name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'role' => $data['role'],
+            'assigned_department_id' => $data['assigned_department_id'] ?? null
         ]);
 
         $user->assignRole($data['role']);

@@ -4,7 +4,7 @@
 <div class="container">
     <h2 class="mb-4">Add New User</h2>
 
-    <form action="{{ route('users.store') }}" method="POST">
+    <form action="{{ route('users.store') }}" method="POST" id="userForm">
         @csrf
 
         <div class="row mb-3">
@@ -26,17 +26,17 @@
         <div class="row mb-3">
             <div class="col-md-6">
                 <label for="password" class="form-label">Password</label>
-                <input type="password" name="password" class="form-control" required>
+                <input id="password" type="password" name="password" class="form-control" required minlength="6">
             </div>
             <div class="col-md-6">
                 <label for="password_confirmation" class="form-label">Confirm Password</label>
-                <input type="password" name="password_confirmation" class="form-control" required>
+                <input id="password_confirmation" type="password" name="password_confirmation" class="form-control" required minlength="6">
             </div>
         </div>
 
         <div class="mb-3">
             <label for="role" class="form-label">Role</label>
-            <select name="role" class="form-select" required>
+            <select id="role" name="role" class="form-select" required>
                 <option value="" disabled selected>Select role</option>
                 <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>Admin</option>
                 <option value="accountant" {{ old('role') == 'accountant' ? 'selected' : '' }}>Accountant</option>
@@ -45,8 +45,8 @@
         </div>
 
         <div class="mb-4">
-            <label for="assigned_department_id" class="form-label">Assigned Department (for staff)</label>
-            <select name="assigned_department_id" class="form-select">
+            <label for="assigned_department_id" class="form-label">Assigned Department (for Staff)</label>
+            <select id="assigned_department_id" name="assigned_department_id" class="form-select">
                 <option value="">— None —</option>
                 @foreach($departments as $department)
                     <option value="{{ $department->id }}" {{ old('assigned_department_id') == $department->id ? 'selected' : '' }}>
@@ -60,4 +60,35 @@
         <a href="{{ route('users.index') }}" class="btn btn-secondary">Cancel</a>
     </form>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const roleSelect = document.getElementById('role');
+        const deptSelect = document.getElementById('assigned_department_id');
+        const form = document.getElementById('userForm');
+        const password = document.getElementById('password');
+        const confirmPassword = document.getElementById('password_confirmation');
+
+        function toggleDeptRequired() {
+            if (roleSelect.value === 'staff') {
+                deptSelect.setAttribute('required', 'required');
+            } else {
+                deptSelect.removeAttribute('required');
+            }
+        }
+
+        roleSelect.addEventListener('change', toggleDeptRequired);
+        toggleDeptRequired();
+
+        form.addEventListener('submit', function (e) {
+            if (password.value !== confirmPassword.value) {
+                confirmPassword.setCustomValidity("Passwords do not match");
+                confirmPassword.reportValidity();
+                e.preventDefault();
+            } else {
+                confirmPassword.setCustomValidity("");
+            }
+        });
+    });
+</script>
 @endsection
