@@ -20,7 +20,7 @@
             color: black;
         }
         .title .tracker {
-            color: green;
+            color: #ffc107;
         }
     </style>
 </head>
