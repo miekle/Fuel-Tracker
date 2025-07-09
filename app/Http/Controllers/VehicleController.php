@@ -23,63 +23,24 @@ class VehicleController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'brand'         => 'required|string|max:255',
-            'model'         => 'required|string|max:255',
-            'plate_number'  => 'required|string|max:255|unique:vehicles,plate_number',
-            'orcr'          => 'nullable|string|max:255',
-            'orcr_expiry'   => 'required|date',
-            'department_id' => 'required|exists:departments,id',
+            'brand' => 'required|string',
+            'model' => 'required|string',
+            'plate_number' => 'required|string',
+            'orcr' => 'required|string',
+            'department_id' => 'nullable|exists:departments,id',
         ]);
 
+        $code = Vehicle::generateVehicleCode($request->brand, $request->model);
+
         Vehicle::create([
-            'brand'         => $request->brand,
-            'model'         => $request->model,
-            'plate_number'  => $request->plate_number,
-            'orcr'          => $request->orcr,
-            'orcr_expiry'   => $request->orcr_expiry,
+            'brand' => $request->brand,
+            'model' => $request->model,
+            'vehicle_code' => $code,
+            'plate_number' => $request->plate_number,
+            'orcr' => $request->orcr,
             'department_id' => $request->department_id,
         ]);
 
         return redirect()->route('vehicles.index')->with('success', 'Vehicle added successfully.');
-    }
-
-    public function show(Vehicle $vehicle)
-    {
-        return view('vehicles.show', compact('vehicle'));
-    }
-
-    public function edit(Vehicle $vehicle)
-    {
-        $departments = Department::all();
-        return view('vehicles.edit', compact('vehicle', 'departments'));
-    }
-
-    public function update(Request $request, Vehicle $vehicle)
-    {
-        $request->validate([
-            'brand'         => 'required|string|max:255',
-            'model'         => 'required|string|max:255',
-            'plate_number'  => 'required|string|max:255|unique:vehicles,plate_number,' . $vehicle->id,
-            'orcr'          => 'nullable|string|max:255',
-            'orcr_expiry'   => 'required|date',
-            'department_id' => 'required|exists:departments,id',
-        ]);
-
-        $vehicle->update([
-            'brand'         => $request->brand,
-            'model'         => $request->model,
-            'plate_number'  => $request->plate_number,
-            'orcr'          => $request->orcr,
-            'orcr_expiry'   => $request->orcr_expiry,
-            'department_id' => $request->department_id,
-        ]);
-
-        return redirect()->route('vehicles.index')->with('success', 'Vehicle updated successfully.');
-    }
-
-    public function destroy(Vehicle $vehicle)
-    {
-        $vehicle->delete();
-        return redirect()->route('vehicles.index')->with('success', 'Vehicle deleted successfully.');
     }
 }

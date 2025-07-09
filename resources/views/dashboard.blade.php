@@ -64,7 +64,6 @@
 
     {{-- Stats --}}
     <div class="row g-4 mb-5">
-        <!-- Total Vehicles -->
         <div class="col-md-4">
             <div class="card bg-primary-soft">
                 <div class="card-header">Total Vehicles</div>
@@ -75,7 +74,6 @@
             </div>
         </div>
 
-        <!-- Total Drivers -->
         <div class="col-md-4">
             <div class="card bg-success-soft">
                 <div class="card-header">Total Drivers</div>
@@ -86,15 +84,14 @@
             </div>
         </div>
 
-        <!-- Pending Trips -->
         <div class="col-md-4">
             <div class="card bg-warning-soft">
-                <div class="card-header">Pending Trip Logs</div>
+                <div class="card-header">Pending Fuel Trip Logs</div>
                 <div class="card-body">
                     <h5 class="card-title display-6">
-                        {{ $pendingTrips ?? ($totalTripLogs - $recentTrips->where('status', 'confirmed')->count()) }}
+                        {{ $pendingTrips ?? ($totalTripLogs - ($recentTrips->where('status', 'confirmed')->count() ?? 0)) }}
                     </h5>
-                    <p class="card-text">Trips awaiting confirmation.</p>
+                    <p class="card-text">Logs awaiting confirmation.</p>
                 </div>
             </div>
         </div>
@@ -103,29 +100,43 @@
     {{-- Quick Links --}}
     <h4 class="mb-3">Quick Links</h4>
     <div class="row g-3 mb-5">
-        <div class="col-md-3">
-            <a href="{{ route('vehicles.index') }}" class="btn btn-outline-primary w-100">Manage Vehicles</a>
-        </div>
-        <div class="col-md-3">
-            <a href="{{ route('trip-logs.create') }}" class="btn btn-outline-warning w-100">Log a Trip</a>
-        </div>
-        <div class="col-md-3">
-            <a href="{{ route('fuel-logs.index') }}" class="btn btn-outline-success w-100">Fuel Logs</a>
-        </div>
-        <div class="col-md-3">
-            <a href="{{ route('drivers.index') }}" class="btn btn-outline-dark w-100">Drivers</a>
-        </div>
+        @role('admin|staff')
+            <div class="col-md-3">
+                <a href="{{ route('vehicles.index') }}" class="btn btn-outline-primary w-100">Manage Vehicles</a>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ route('fuel_trip_logs.create') }}" class="btn btn-outline-warning w-100">Add Fuel Log</a>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ route('fuel_trip_logs.index') }}" class="btn btn-outline-success w-100">View Fuel Logs</a>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ route('drivers.index') }}" class="btn btn-outline-dark w-100">Manage Drivers</a>
+            </div>
+        @endrole
+
+        @role('accountant')
+            <div class="col-md-4">
+                <a href="{{ route('fuel_trip_logs.index') }}" class="btn btn-outline-success w-100">Audit Fuel Logs</a>
+            </div>
+            <div class="col-md-4">
+                <a href="{{ route('vehicles.index') }}" class="btn btn-outline-primary w-100">View Vehicles</a>
+            </div>
+            <div class="col-md-4">
+                <a href="{{ route('drivers.index') }}" class="btn btn-outline-dark w-100">View Drivers</a>
+            </div>
+        @endrole
     </div>
 
-    {{-- Recent Trips --}}
-    <h4 class="mb-3">Recent Trips</h4>
+    {{-- Recent Fuel Trip Logs --}}
+    <h4 class="mb-3">Recent Fuel Trip Logs</h4>
     <div class="table-responsive">
         <table class="table table-striped table-hover">
             <thead class="table-light">
                 <tr>
                     <th>Trip Ticket #</th>
                     <th>Date</th>
-                    <th>Vehicle (Plate)</th>
+                    <th>Vehicle</th>
                     <th>Driver</th>
                     <th>Time Used</th>
                     <th>Destination</th>
@@ -137,29 +148,33 @@
             <tbody>
                 @forelse ($recentTrips as $trip)
                     <tr>
-                        <td>{{ $trip->ticket_number }}</td>
-                        <td>{{ \Carbon\Carbon::parse($trip->trip_date)->format('m/d') }}</td>
-                        <td>{{ $trip->vehicle->plate_number ?? 'N/A' }}</td>
-                        <td>{{ $trip->driver->name ?? 'N/A' }}</td>
-                        <td>{{ $trip->time_from }}–{{ $trip->time_to }}</td>
-                        <td>{{ $trip->place_visited }}</td>
-                        <td>{{ $trip->liters }}L / ₱{{ number_format($trip->amount, 2) }}</td>
+                        <td>{{ $trip->trip_ticket_number }}</td>
+                        <td>{{ \Carbon\Carbon::parse($trip->date_fueled)->format('m/d/Y') }}</td>
                         <td>
-                            <span class="badge bg-{{ $trip->status === 'confirmed' ? 'success' : 'secondary' }}">
+                            {{ $trip->vehicle->brand ?? '' }} {{ $trip->vehicle->model ?? '' }}
+                            ({{ $trip->vehicle->plate_number ?? 'N/A' }})
+                        </td>
+                        <td>
+                            {{ $trip->driver->first_name ?? '' }} {{ $trip->driver->last_name ?? '' }}
+                            ({{ $trip->driver->driver_code ?? '' }})
+                        </td>
+                        <td>{{ $trip->time_departed }}–{{ $trip->time_returned }}</td>
+                        <td>{{ $trip->place_visited }}</td>
+                        <td>{{ ucfirst($trip->fuel_type) }} {{ $trip->liters }}L / ₱{{ number_format($trip->amount, 2) }}</td>
+                        <td>
+                            <span class="badge bg-{{ $trip->status === 'confirmed' ? 'success' : ($trip->status === 'cancelled' ? 'danger' : 'secondary') }}">
                                 {{ ucfirst($trip->status) }}
                             </span>
                         </td>
                         <td>
-                            @if ($trip->status === 'confirmed')
-                                <a href="{{ route('trip-logs.show', $trip) }}" class="btn btn-sm btn-outline-secondary">View</a>
-                            @else
-                                <a href="{{ route('trip-logs.edit', $trip) }}" class="btn btn-sm btn-outline-primary">Edit</a>
-                            @endif
+                            @role('accountant')
+                                <a href="{{ route('fuel_trip_logs.edit', $trip) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                            @endrole
                         </td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9" class="text-center text-muted">No recent trip logs available.</td>
+                        <td colspan="9" class="text-center text-muted">No recent fuel trip logs available.</td>
                     </tr>
                 @endforelse
             </tbody>

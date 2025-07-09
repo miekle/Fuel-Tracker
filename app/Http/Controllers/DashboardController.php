@@ -3,36 +3,40 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\User;
-use App\Models\Department;
+use Illuminate\Support\Facades\Auth;
 use App\Models\Vehicle;
 use App\Models\Driver;
-use App\Models\FuelLog;
-use App\Models\TripLog;
+use App\Models\FuelTripLog;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        $totalUsers     = User::count();
-        $totalVehicles  = Vehicle::count();
-        $totalDrivers   = Driver::count();
-        $totalFuelLogs  = FuelLog::count();
-        $totalTripLogs  = TripLog::count();
-        $totalDepartments = Department::count();
+        $user = Auth::user();
 
-        $recentTrips = TripLog::with(['vehicle', 'driver'])
-            ->latest()
-            ->take(5)
-            ->get();
+        // Filter fuel logs by department if role is 'staff'
+        $fuelLogsQuery = FuelTripLog::query();
+
+        if ($user->role === 'staff') {
+            $fuelLogsQuery->whereHas('driver', function ($query) use ($user) {
+                $query->where('department_id', $user->assigned_department_id);
+            });
+        }
+
+        $totalVehicles = Vehicle::count(); // You can optionally filter this by department too
+        $totalDrivers = Driver::count();   // You can optionally filter this by department too
+
+        $totalTripLogs = $fuelLogsQuery->count();
+
+        $pendingTrips = (clone $fuelLogsQuery)->where('status', 'pending')->count();
+
+        $recentTrips = (clone $fuelLogsQuery)->latest()->take(5)->with(['vehicle', 'driver'])->get();
 
         return view('dashboard', compact(
-            'totalUsers',
             'totalVehicles',
             'totalDrivers',
-            'totalFuelLogs',
             'totalTripLogs',
-            'totalDepartments',
+            'pendingTrips',
             'recentTrips'
         ));
     }

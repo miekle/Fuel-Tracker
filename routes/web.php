@@ -1,34 +1,63 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\DepartmentController;
-use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\DriverController;
-use App\Http\Controllers\FuelLogController;
-use App\Http\Controllers\TripLogController;
+use App\Http\Controllers\VehicleController;
+use App\Http\Controllers\FuelTripLogController;
+use App\Http\Controllers\DashboardController;
 
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-| These routes are loaded by the RouteServiceProvider within a group 
-| which contains the "web" middleware group. Now create something great!
-*/
+// ✅ Redirect root URL to dashboard
+Route::redirect('/', '/dashboard');
 
-// Redirect root to dashboard
-Route::get('/', function () {
-    return redirect()->route('dashboard');
+// ✅ Guest login routes (NO auth required)
+Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
+Route::post('/login', [LoginController::class, 'login']);
+Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+
+// ✅ Authenticated routes
+Route::middleware(['auth'])->group(function () {
+    // ✅ Dashboard
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // ✅ Users (Admin only)
+    Route::middleware('role:admin')->group(function () {
+        Route::resource('users', UserController::class)->except(['show', 'edit', 'update', 'destroy']);
+    });
+
+    // ✅ Departments
+    Route::get('departments', [DepartmentController::class, 'index'])->name('departments.index');
+    Route::middleware('role:admin')->group(function () {
+        Route::get('departments/create', [DepartmentController::class, 'create'])->name('departments.create');
+        Route::post('departments', [DepartmentController::class, 'store'])->name('departments.store');
+    });
+
+    // ✅ Vehicles
+    Route::get('vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
+    Route::middleware('role:admin')->group(function () {
+        Route::get('vehicles/create', [VehicleController::class, 'create'])->name('vehicles.create');
+        Route::post('vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
+    });
+
+    // ✅ Drivers
+    Route::get('drivers', [DriverController::class, 'index'])->name('drivers.index');
+    Route::middleware('role:admin')->group(function () {
+        Route::get('drivers/create', [DriverController::class, 'create'])->name('drivers.create');
+        Route::post('drivers', [DriverController::class, 'store'])->name('drivers.store');
+    });
+
+    // ✅ Fuel Trip Logs
+    Route::get('fuel-trip-logs', [FuelTripLogController::class, 'index'])->name('fuel_trip_logs.index');
+    
+    Route::middleware('role:staff')->group(function () {
+        Route::get('fuel-trip-logs/create', [FuelTripLogController::class, 'create'])->name('fuel_trip_logs.create');
+        Route::post('fuel-trip-logs', [FuelTripLogController::class, 'store'])->name('fuel_trip_logs.store');
+    });
+
+    Route::middleware('role:accountant')->post(
+        'fuel-trip-logs/{log}/status',
+        [FuelTripLogController::class, 'updateStatus']
+    )->name('fuel_trip_logs.updateStatus');
 });
-
-// Dashboard route
-Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-
-// Resourceful routes
-Route::resource('users', UserController::class);
-Route::resource('departments', DepartmentController::class);
-Route::resource('vehicles', VehicleController::class);
-Route::resource('drivers', DriverController::class);
-Route::resource('fuel-logs', FuelLogController::class);
-Route::resource('trip-logs', TripLogController::class);

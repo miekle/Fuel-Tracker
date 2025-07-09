@@ -30,22 +30,23 @@
         }
     </style>
 </head>
-<body>
+<body class="bg-light">
+
+    {{-- Navigation --}}
     <nav class="navbar navbar-expand-lg navbar-dark navbar-custom px-3 shadow-sm">
         <div class="container">
             <a class="navbar-brand" href="{{ route('dashboard') }}">
                 <span class="fuel">Fuel</span><span class="tracker">Tracker</span>
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
                     aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
             <div class="collapse navbar-collapse" id="navbarNav">
-                {{-- Temporarily show all nav items as if logged in as super admin --}}
                 @php
-                    $userRole = 'admin'; // Simulate a super admin role
-                    $userName = 'Super Admin';
+                    $user = auth()->user();
+                    $userRole = $user->getRoleNames()->first(); // via Spatie
                     $currentRoute = Route::currentRouteName();
                 @endphp
 
@@ -53,6 +54,13 @@
                     <li class="nav-item">
                         <a class="nav-link {{ $currentRoute === 'dashboard' ? 'active' : '' }}" href="{{ route('dashboard') }}">Dashboard</a>
                     </li>
+
+                    {{-- All roles can view Fuel Trip Logs --}}
+                    <li class="nav-item">
+                        <a class="nav-link {{ str_starts_with($currentRoute, 'fuel_trip_logs') ? 'active' : '' }}" href="{{ route('fuel_trip_logs.index') }}">Fuel Trip Logs</a>
+                    </li>
+
+                    {{-- All roles can view these --}}
                     <li class="nav-item">
                         <a class="nav-link {{ str_starts_with($currentRoute, 'vehicles') ? 'active' : '' }}" href="{{ route('vehicles.index') }}">Vehicles</a>
                     </li>
@@ -60,28 +68,30 @@
                         <a class="nav-link {{ str_starts_with($currentRoute, 'drivers') ? 'active' : '' }}" href="{{ route('drivers.index') }}">Drivers</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {{ str_starts_with($currentRoute, 'trip-logs') ? 'active' : '' }}" href="{{ route('trip-logs.index') }}">Trip Logs</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ str_starts_with($currentRoute, 'fuel-logs') ? 'active' : '' }}" href="{{ route('fuel-logs.index') }}">Fuel Logs</a>
-                    </li>
-                    <li class="nav-item">
                         <a class="nav-link {{ str_starts_with($currentRoute, 'departments') ? 'active' : '' }}" href="{{ route('departments.index') }}">Departments</a>
                     </li>
-                    @if ($userRole === 'admin')
+
+                    {{-- Only Admin can access Users --}}
+                    @if($userRole === 'admin')
                         <li class="nav-item">
                             <a class="nav-link {{ str_starts_with($currentRoute, 'users') ? 'active' : '' }}" href="{{ route('users.index') }}">Users</a>
                         </li>
                     @endif
                 </ul>
 
+                {{-- Right side: user info and logout --}}
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            Hello, {{ $userName }}
+                            Hello, {{ $user->first_name }}
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item text-danger" href="#">Logout (Disabled)</a></li>
+                            <li>
+                                <form method="POST" action="{{ route('logout') }}">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item text-danger">Logout</button>
+                                </form>
+                            </li>
                         </ul>
                     </li>
                 </ul>
@@ -89,6 +99,7 @@
         </div>
     </nav>
 
+    {{-- Main page content --}}
     <div class="container mt-4">
         @yield('content')
     </div>

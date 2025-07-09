@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Models\Department;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
+use Spatie\Permission\Models\Role;
+use App\Models\Department;
 
 class UserController extends Controller
 {
@@ -23,60 +25,22 @@ class UserController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'name'          => 'required|string|max:255',
-            'email'         => 'required|email|unique:users,email',
-            'password'      => 'required|string|min:6|confirmed',
-            'role'          => 'required|in:staff,accountant,admin',
-            'department_id' => 'nullable|exists:departments,id',
+        $data = $request->validate([
+            'first_name' => 'required',
+            'last_name' => 'required',
+            'email' => 'required|email|unique:users',
+            'password' => 'required|confirmed',
+            'role' => 'required|in:admin,accountant,staff',
+            'assigned_department_id' => 'nullable|exists:departments,id',
         ]);
 
-        User::create([
-            'name'          => $request->name,
-            'email'         => $request->email,
-            'password'      => Hash::make($request->password),
-            'role'          => $request->role,
-            'department_id' => $request->department_id,
+        $user = User::create([
+            ...$data,
+            'password' => Hash::make($data['password'])
         ]);
 
-        return redirect()->route('users.index')->with('success', 'User created successfully.');
-    }
+        $user->assignRole($data['role']);
 
-    public function show(User $user)
-    {
-        return view('users.show', compact('user'));
-    }
-
-    public function edit(User $user)
-    {
-        $departments = Department::all();
-        return view('users.edit', compact('user', 'departments'));
-    }
-
-    public function update(Request $request, User $user)
-    {
-        $request->validate([
-            'name'          => 'required|string|max:255',
-            'email'         => 'required|email|unique:users,email,' . $user->id,
-            'role'          => 'required|in:staff,accountant,admin',
-            'department_id' => 'nullable|exists:departments,id',
-            'password'      => 'nullable|string|min:6|confirmed',
-        ]);
-
-        $user->update([
-            'name'          => $request->name,
-            'email'         => $request->email,
-            'role'          => $request->role,
-            'department_id' => $request->department_id,
-            'password'      => $request->password ? Hash::make($request->password) : $user->password,
-        ]);
-
-        return redirect()->route('users.index')->with('success', 'User updated successfully.');
-    }
-
-    public function destroy(User $user)
-    {
-        $user->delete();
-        return redirect()->route('users.index')->with('success', 'User deleted successfully.');
+        return redirect()->route('users.index');
     }
 }
