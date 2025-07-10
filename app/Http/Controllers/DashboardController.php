@@ -14,23 +14,21 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        // Filter fuel logs by department if role is 'staff'
-        $fuelLogsQuery = FuelTripLog::query();
+        // ✅ Correct logic: Filter by the department of the recorder (not the driver)
+        $fuelLogsQuery = FuelTripLog::query()->with(['vehicle', 'driver', 'recorder']);
 
         if ($user->role === 'staff') {
-            $fuelLogsQuery->whereHas('driver', function ($query) use ($user) {
-                $query->where('department_id', $user->assigned_department_id);
+            $fuelLogsQuery->whereHas('recorder', function ($query) use ($user) {
+                $query->where('assigned_department_id', $user->assigned_department_id);
             });
         }
 
-        $totalVehicles = Vehicle::count(); // You can optionally filter this by department too
-        $totalDrivers = Driver::count();   // You can optionally filter this by department too
+        $totalVehicles = Vehicle::count(); // Optional: filter if needed later
+        $totalDrivers = Driver::count();   // Optional: filter if needed later
 
-        $totalTripLogs = $fuelLogsQuery->count();
-
+        $totalTripLogs = (clone $fuelLogsQuery)->count();
         $pendingTrips = (clone $fuelLogsQuery)->where('status', 'pending')->count();
-
-        $recentTrips = (clone $fuelLogsQuery)->latest()->take(5)->with(['vehicle', 'driver'])->get();
+        $recentTrips = (clone $fuelLogsQuery)->latest()->take(5)->get();
 
         return view('dashboard', compact(
             'totalVehicles',

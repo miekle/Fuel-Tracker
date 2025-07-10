@@ -4,6 +4,14 @@
 <div class="container">
     <h2 class="mb-4">Fuel Trip Logs</h2>
 
+    {{-- ✅ Success Message --}}
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <strong>Success!</strong> {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
     @role('staff')
     <div class="mb-3">
         <a href="{{ route('fuel_trip_logs.create') }}" class="btn btn-primary">Add Fuel Trip Log</a>
@@ -32,18 +40,28 @@
                 <td>{{ $log->vehicle->vehicle_code }} - {{ $log->vehicle->name }}</td>
                 <td>{{ $log->driver->driver_code }} - {{ $log->driver->name }}</td>
                 <td>{{ $log->place_visited }}</td>
-                <td>{{ $log->date_fueled }}</td>
-                <td>{{ $log->time_departed }} to {{ $log->time_returned }}</td>
-                <td>{{ $log->liters }} L</td>
+                <td>{{ \Carbon\Carbon::parse($log->date_fueled)->format('F d, Y') }}</td>
+                <td>
+                    {{ \Carbon\Carbon::parse($log->time_departed)->format('h:i A') }}
+                    to
+                    {{ \Carbon\Carbon::parse($log->time_returned)->format('h:i A') }}
+                </td>
+                <td>{{ number_format($log->liters, 2) }} L</td>
                 <td>₱{{ number_format($log->cost, 2) }}</td>
-                <td><span class="badge bg-{{ $log->status === 'confirmed' ? 'success' : ($log->status === 'cancelled' ? 'danger' : 'secondary') }}"> {{ ucfirst($log->status) }}</span></td>
+                <td>
+                    <span class="badge bg-{{ 
+                        $log->status === 'confirmed' ? 'success' : (
+                        $log->status === 'cancelled' ? 'danger' : 'secondary') 
+                    }}">
+                        {{ ucfirst($log->status) }}
+                    </span>
+                </td>
+
                 @role('accountant')
                 <td>
-                    <form action="{{ route('fuel_trip_logs.updateStatus', $log) }}" method="POST">
-                        @csrf
-                        <button name="status" value="confirmed" class="btn btn-success btn-sm">Confirm</button>
-                        <button name="status" value="cancelled" class="btn btn-danger btn-sm">Cancel</button>
-                    </form>
+                    <a href="{{ route('fuel_trip_logs.edit', $log->id) }}" class="btn btn-sm btn-outline-primary">
+                        Edit
+                    </a>
                 </td>
                 @endrole
             </tr>
