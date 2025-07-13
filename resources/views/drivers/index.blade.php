@@ -3,11 +3,24 @@
 @section('content')
 <div class="container">
     <h2 class="mb-4">Drivers</h2>
-    @role('admin')
+
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <strong>Success!</strong> {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
+    @role('admin|staff')
     <a href="{{ route('drivers.create') }}" class="btn btn-primary mb-3">Add Driver</a>
     @endrole
 
-    <table class="table table-bordered">
+    {{-- 🔍 Search bar --}}
+    <div class="mb-3">
+        <input type="text" id="search-input" class="form-control" placeholder="Search by any column...">
+    </div>
+
+    <table class="table table-bordered table-hover" id="drivers-table">
         <thead>
             <tr>
                 <th>Driver Code</th>
@@ -31,4 +44,19 @@
         </tbody>
     </table>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const input = document.getElementById('search-input');
+    const rows = document.querySelectorAll('#drivers-table tbody tr');
+
+    input.addEventListener('input', function () {
+        const query = this.value.toLowerCase();
+        rows.forEach(row => {
+            const text = row.innerText.toLowerCase();
+            row.style.display = text.includes(query) ? '' : 'none';
+        });
+    });
+});
+</script>
 @endsection

@@ -100,7 +100,22 @@
     {{-- Quick Links --}}
     <h4 class="mb-3">Quick Links</h4>
     <div class="row g-3 mb-5">
-        @role('admin|staff')
+        @role('admin')
+            <div class="col-md-3">
+                <a href="{{ route('vehicles.index') }}" class="btn btn-outline-primary w-100">Manage Vehicles</a>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ route('fuel_trip_logs.index') }}" class="btn btn-outline-success w-100">View Fuel Logs</a>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ route('drivers.index') }}" class="btn btn-outline-dark w-100">Manage Drivers</a>
+            </div>
+            <div class="col-md-3">
+                <a href="{{ route('users.index') }}" class="btn btn-outline-warning w-100">Manage Users</a>
+            </div>
+        @endrole
+
+        @role('staff')
             <div class="col-md-3">
                 <a href="{{ route('vehicles.index') }}" class="btn btn-outline-primary w-100">Manage Vehicles</a>
             </div>

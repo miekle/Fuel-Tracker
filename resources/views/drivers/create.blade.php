@@ -23,14 +23,18 @@
 
         <div class="mb-3">
             <label class="form-label">Department</label>
-            <select name="department_id" class="form-select" required>
-                <option value="">Select department</option>
-                @foreach($departments as $department)
-                    <option value="{{ $department->id }}">{{ $department->department_code }} - {{ $department->name }}</option>
-                @endforeach
-            </select>
+            @role('staff')
+                <input type="text" class="form-control" value="{{ auth()->user()->department->department_code }} - {{ auth()->user()->department->name }}" disabled>
+                <input type="hidden" name="department_id" value="{{ auth()->user()->assigned_department_id }}">
+            @else
+                <select name="department_id" class="form-select" required>
+                    <option value="">Select department</option>
+                    @foreach($departments as $department)
+                        <option value="{{ $department->id }}">{{ $department->department_code }} - {{ $department->name }}</option>
+                    @endforeach
+                </select>
+            @endrole
         </div>
-
         <button type="submit" class="btn btn-primary">Add Driver</button>
         <a href="{{ route('drivers.index') }}" class="btn btn-secondary">Cancel</a>
     </form>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Vehicle;
 use App\Models\Department;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class VehicleController extends Controller
 {
@@ -22,15 +23,19 @@ class VehicleController extends Controller
 
     public function store(Request $request)
     {
+        $user = Auth::user();
+
         $request->validate([
             'brand' => 'required|string',
             'model' => 'required|string',
-            'plate_number' => 'required|string',
+            'plate_number' => 'required|string|unique:vehicles,plate_number',
             'orcr' => 'required|string',
-            'department_id' => 'nullable|exists:departments,id',
         ]);
 
         $code = Vehicle::generateVehicleCode($request->brand, $request->model);
+
+        // Staff can only assign to their own department
+        $departmentId = $user->hasRole('admin') ? $request->department_id : $user->assigned_department_id;
 
         Vehicle::create([
             'brand' => $request->brand,
@@ -38,7 +43,7 @@ class VehicleController extends Controller
             'vehicle_code' => $code,
             'plate_number' => $request->plate_number,
             'orcr' => $request->orcr,
-            'department_id' => $request->department_id,
+            'department_id' => $departmentId,
         ]);
 
         return redirect()->route('vehicles.index')->with('success', 'Vehicle added successfully.');

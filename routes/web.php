@@ -36,14 +36,14 @@ Route::middleware(['auth'])->group(function () {
 
     // Vehicles
     Route::get('vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
-    Route::middleware('role:admin')->group(function () {
+    Route::middleware('role:admin|staff')->group(function () {
         Route::get('vehicles/create', [VehicleController::class, 'create'])->name('vehicles.create');
         Route::post('vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
     });
 
     // Drivers
     Route::get('drivers', [DriverController::class, 'index'])->name('drivers.index');
-    Route::middleware('role:admin')->group(function () {
+    Route::middleware('role:admin|staff')->group(function () {
         Route::get('drivers/create', [DriverController::class, 'create'])->name('drivers.create');
         Route::post('drivers', [DriverController::class, 'store'])->name('drivers.store');
     });

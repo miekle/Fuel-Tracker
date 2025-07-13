@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Driver;
 use App\Models\Department;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class DriverController extends Controller
 {
@@ -16,18 +17,30 @@ class DriverController extends Controller
 
     public function create()
     {
-        $departments = Department::all();
+        $user = Auth::user();
+
+        if ($user->hasRole('admin')) {
+            $departments = Department::all();
+        } elseif ($user->hasRole('staff')) {
+            $departments = Department::where('id', $user->assigned_department_id)->get();
+        } else {
+            abort(403);
+        }
+
         return view('drivers.create', compact('departments'));
     }
 
     public function store(Request $request)
     {
+        $user = Auth::user();
+
         $request->validate([
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'employment_date' => 'required|date',
-            'department_id' => 'required|exists:departments,id',
         ]);
+
+        $departmentId = $user->hasRole('staff') ? $user->assigned_department_id : $request->department_id;
 
         $code = Driver::generateDriverCode(
             $request->first_name,
@@ -39,7 +52,7 @@ class DriverController extends Controller
             'first_name' => $request->first_name,
             'last_name' => $request->last_name,
             'employment_date' => $request->employment_date,
-            'department_id' => $request->department_id,
+            'department_id' => $departmentId,
             'driver_code' => $code,
         ]);
 
