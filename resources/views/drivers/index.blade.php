@@ -15,7 +15,6 @@
     <a href="{{ route('drivers.create') }}" class="btn btn-primary mb-3">Add Driver</a>
     @endrole
 
-    {{-- 🔍 Search bar --}}
     <div class="mb-3">
         <input type="text" id="search-input" class="form-control" placeholder="Search by any column...">
     </div>

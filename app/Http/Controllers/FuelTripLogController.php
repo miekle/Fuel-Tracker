@@ -10,16 +10,12 @@ use App\Models\Vehicle;
 
 class FuelTripLogController extends Controller
 {
-    /**
-     * Show fuel trip logs based on role.
-     */
     public function index()
     {
         $user = Auth::user();
 
         $logs = FuelTripLog::with(['vehicle', 'driver', 'recorder'])
             ->when($user->role === 'staff', function ($query) use ($user) {
-                // Staff should see logs submitted by any user from their department
                 return $query->whereHas('recorder', function ($q) use ($user) {
                     $q->where('assigned_department_id', $user->assigned_department_id);
                 });
@@ -28,20 +24,12 @@ class FuelTripLogController extends Controller
 
         return view('fuel_trip_logs.index', compact('logs'));
     }
-
-    /**
-     * Show create form.
-     */
     public function create()
     {
         $vehicles = Vehicle::all();
         $drivers = Driver::all();
         return view('fuel_trip_logs.create', compact('vehicles', 'drivers'));
     }
-
-    /**
-     * Store a new fuel trip log.
-     */
     public function store(Request $request)
     {
         $request->validate([
@@ -56,7 +44,6 @@ class FuelTripLogController extends Controller
             'date_fueled' => 'required|date',
         ]);
 
-        // ✅ Check for overlapping vehicle usage
         $vehicleOverlap = FuelTripLog::where('vehicle_id', $request->vehicle_id)
             ->whereDate('date_fueled', $request->date_fueled)
             ->where(function ($query) use ($request) {
@@ -72,7 +59,6 @@ class FuelTripLogController extends Controller
             return back()->withErrors(['overlap' => 'This vehicle is already scheduled during that time.']);
         }
 
-        // ✅ Check for overlapping driver usage
         $driverOverlap = FuelTripLog::where('driver_id', $request->driver_id)
             ->whereDate('date_fueled', $request->date_fueled)
             ->where(function ($query) use ($request) {
@@ -88,7 +74,6 @@ class FuelTripLogController extends Controller
             return back()->withErrors(['overlap' => 'This driver is already scheduled during that time.']);
         }
 
-        // ✅ Generate trip ticket number and save
         $ticketNumber = FuelTripLog::generateTripTicketNumber();
 
         FuelTripLog::create([
@@ -109,18 +94,10 @@ class FuelTripLogController extends Controller
             ->route('fuel_trip_logs.index')
             ->with('success', 'Fuel Trip Log created successfully.');
     }
-
-    /**
-     * Show the edit form for updating status.
-     */
     public function edit(FuelTripLog $log)
     {
         return view('fuel_trip_logs.edit', compact('log'));
     }
-
-    /**
-     * Update status of the fuel trip log.
-     */
     public function updateStatus(Request $request, FuelTripLog $log)
     {
         $request->validate([

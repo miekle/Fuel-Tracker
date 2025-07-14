@@ -4,7 +4,6 @@
 <div class="container">
     <h2 class="mb-4">Add Fuel Trip Log</h2>
 
-    {{-- Show validation errors --}}
     @if($errors->any())
         <div class="alert alert-danger">
             <ul class="mb-0">
@@ -18,7 +17,6 @@
     <form action="{{ route('fuel_trip_logs.store') }}" method="POST">
         @csrf
 
-        {{-- Driver selection --}}
         <div class="mb-3">
             <label class="form-label">Driver</label>
             <select name="driver_id" class="form-select" required>
@@ -29,7 +27,6 @@
             </select>
         </div>
 
-        {{-- Vehicle selection --}}
         <div class="mb-3">
             <label class="form-label">Vehicle</label>
             <select name="vehicle_id" class="form-select" required>
@@ -40,7 +37,6 @@
             </select>
         </div>
 
-        {{-- Date and Time --}}
         <div class="row mb-3">
             <div class="col-md-6">
                 <label class="form-label">Date Fueled</label>
@@ -56,13 +52,11 @@
             </div>
         </div>
 
-        {{-- Destination --}}
         <div class="mb-3">
             <label class="form-label">Place Visited</label>
             <input type="text" name="place_visited" class="form-control" required>
         </div>
 
-        {{-- Fuel Details --}}
         <div class="row mb-3">
             <div class="col-md-4">
                 <label class="form-label">Liters</label>
@@ -82,7 +76,6 @@
             </div>
         </div>
 
-        {{-- Submit --}}
         <button type="submit" class="btn btn-primary">Submit</button>
         <a href="{{ route('fuel_trip_logs.index') }}" class="btn btn-secondary">Cancel</a>
     </form>

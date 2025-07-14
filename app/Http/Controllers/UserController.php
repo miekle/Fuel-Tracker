@@ -34,7 +34,6 @@ class UserController extends Controller
             'assigned_department_id' => 'nullable|exists:departments,id',
         ]);
 
-        // Require assigned_department_id if role is staff
         if ($data['role'] === 'staff' && empty($data['assigned_department_id'])) {
             return back()->withErrors(['assigned_department_id' => 'Department is required for staff users.'])->withInput();
         }

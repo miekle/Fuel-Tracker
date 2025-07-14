@@ -33,7 +33,6 @@
             <div class="card-body">
                 <h2 class="card-title text-center">Login</h2>
 
-                {{-- Show validation or login errors --}}
                 @if(session('error'))
                     <div class="alert alert-danger">{{ session('error') }}</div>
                 @endif

@@ -62,7 +62,6 @@
         <div class="alert alert-success">{{ session('success') }}</div>
     @endif
 
-    {{-- Stats --}}
     <div class="row g-4 mb-5">
         <div class="col-md-4">
             <div class="card bg-primary-soft">
@@ -97,7 +96,6 @@
         </div>
     </div>
 
-    {{-- Quick Links --}}
     <h4 class="mb-3">Quick Links</h4>
     <div class="row g-3 mb-5">
         @role('admin')
@@ -143,7 +141,6 @@
         @endrole
     </div>
 
-    {{-- Recent Fuel Trip Logs --}}
     <h4 class="mb-3">Recent Fuel Trip Logs</h4>
     <div class="table-responsive">
         <table class="table table-striped table-hover">

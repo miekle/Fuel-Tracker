@@ -4,7 +4,6 @@
 <div class="container">
     <h2 class="mb-4">Fuel Trip Logs</h2>
 
-    {{-- ✅ Success Message --}}
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             <strong>Success!</strong> {{ session('success') }}
@@ -12,7 +11,6 @@
         </div>
     @endif
 
-    {{-- 🔍 Search Input --}}
     <div class="mb-3">
         <input type="text" name="search" id="search-input" class="form-control" placeholder="Search by any column...">
     </div>

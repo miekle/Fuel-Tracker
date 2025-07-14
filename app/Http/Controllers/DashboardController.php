@@ -14,7 +14,6 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
-        // ✅ Correct logic: Filter by the department of the recorder (not the driver)
         $fuelLogsQuery = FuelTripLog::query()->with(['vehicle', 'driver', 'recorder']);
 
         if ($user->role === 'staff') {

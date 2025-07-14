@@ -32,7 +32,6 @@
 </head>
 <body class="bg-light">
 
-    {{-- Navigation --}}
     <nav class="navbar navbar-expand-lg navbar-dark navbar-custom px-3 shadow-sm">
         <div class="container">
             <a class="navbar-brand" href="{{ route('dashboard') }}">
@@ -55,12 +54,10 @@
                         <a class="nav-link {{ $currentRoute === 'dashboard' ? 'active' : '' }}" href="{{ route('dashboard') }}">Dashboard</a>
                     </li>
 
-                    {{-- All roles can view Fuel Trip Logs --}}
                     <li class="nav-item">
                         <a class="nav-link {{ str_starts_with($currentRoute, 'fuel_trip_logs') ? 'active' : '' }}" href="{{ route('fuel_trip_logs.index') }}">Fuel Trip Logs</a>
                     </li>
 
-                    {{-- All roles can view these --}}
                     <li class="nav-item">
                         <a class="nav-link {{ str_starts_with($currentRoute, 'vehicles') ? 'active' : '' }}" href="{{ route('vehicles.index') }}">Vehicles</a>
                     </li>
@@ -71,7 +68,6 @@
                         <a class="nav-link {{ str_starts_with($currentRoute, 'departments') ? 'active' : '' }}" href="{{ route('departments.index') }}">Departments</a>
                     </li>
 
-                    {{-- Only Admin can access Users --}}
                     @if($userRole === 'admin')
                         <li class="nav-item">
                             <a class="nav-link {{ str_starts_with($currentRoute, 'users') ? 'active' : '' }}" href="{{ route('users.index') }}">Users</a>
@@ -79,7 +75,6 @@
                     @endif
                 </ul>
 
-                {{-- Right side: user info and logout --}}
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">

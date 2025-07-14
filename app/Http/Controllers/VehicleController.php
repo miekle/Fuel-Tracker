@@ -34,7 +34,6 @@ class VehicleController extends Controller
 
         $code = Vehicle::generateVehicleCode($request->brand, $request->model);
 
-        // Staff can only assign to their own department
         $departmentId = $user->hasRole('admin') ? $request->department_id : $user->assigned_department_id;
 
         Vehicle::create([

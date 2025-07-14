@@ -26,7 +26,7 @@ class Vehicle extends Model
     public static function generateVehicleCode($brand, $model)
     {
         $initials = strtoupper(substr($brand, 0, 1) . substr($model, 0, 1));
-        $dateCode = now()->format('my'); // e.g., 0725 for July 2025
+        $dateCode = now()->format('my');
         $baseCode = $initials . $dateCode;
 
         $code = $baseCode;

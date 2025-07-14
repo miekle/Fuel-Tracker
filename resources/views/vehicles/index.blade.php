@@ -15,7 +15,6 @@
     <a href="{{ route('vehicles.create') }}" class="btn btn-primary mb-3">Add Vehicle</a>
     @endrole
 
-    {{-- 🔍 Search input --}}
     <div class="mb-3">
         <input type="text" id="search-input" class="form-control" placeholder="Search by any column...">
     </div>

@@ -9,46 +9,37 @@ use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\FuelTripLogController;
 use App\Http\Controllers\DashboardController;
 
-// Redirect root URL to dashboard
 Route::redirect('/', '/dashboard');
 
-// Guest login routes (NO auth required)
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [LoginController::class, 'login']);
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
-// Authenticated routes
 Route::middleware(['auth'])->group(function () {
-    // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Users (Admin only)
     Route::middleware('role:admin')->group(function () {
         Route::resource('users', UserController::class)->except(['show', 'edit', 'update', 'destroy']);
     });
 
-    // Departments
     Route::get('departments', [DepartmentController::class, 'index'])->name('departments.index');
     Route::middleware('role:admin')->group(function () {
         Route::get('departments/create', [DepartmentController::class, 'create'])->name('departments.create');
         Route::post('departments', [DepartmentController::class, 'store'])->name('departments.store');
     });
 
-    // Vehicles
     Route::get('vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
     Route::middleware('role:admin|staff')->group(function () {
         Route::get('vehicles/create', [VehicleController::class, 'create'])->name('vehicles.create');
         Route::post('vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
     });
 
-    // Drivers
     Route::get('drivers', [DriverController::class, 'index'])->name('drivers.index');
     Route::middleware('role:admin|staff')->group(function () {
         Route::get('drivers/create', [DriverController::class, 'create'])->name('drivers.create');
         Route::post('drivers', [DriverController::class, 'store'])->name('drivers.store');
     });
 
-    // Fuel Trip Logs
     Route::get('fuel-trip-logs', [FuelTripLogController::class, 'index'])->name('fuel_trip_logs.index');
 
     Route::middleware('role:staff')->group(function () {
