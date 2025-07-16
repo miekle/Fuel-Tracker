@@ -20,16 +20,19 @@ class FuelTripLogController extends Controller
                     $q->where('assigned_department_id', $user->assigned_department_id);
                 });
             })
+            ->latest()
             ->get();
 
         return view('fuel_trip_logs.index', compact('logs'));
     }
+
     public function create()
     {
         $vehicles = Vehicle::all();
         $drivers = Driver::all();
         return view('fuel_trip_logs.create', compact('vehicles', 'drivers'));
     }
+
     public function store(Request $request)
     {
         $request->validate([
@@ -48,30 +51,34 @@ class FuelTripLogController extends Controller
             ->whereDate('date_fueled', $request->date_fueled)
             ->where(function ($query) use ($request) {
                 $query->whereBetween('time_departed', [$request->time_departed, $request->time_returned])
-                      ->orWhereBetween('time_returned', [$request->time_departed, $request->time_returned])
-                      ->orWhere(function ($query) use ($request) {
-                          $query->where('time_departed', '<=', $request->time_departed)
-                                ->where('time_returned', '>=', $request->time_returned);
-                      });
+                    ->orWhereBetween('time_returned', [$request->time_departed, $request->time_returned])
+                    ->orWhere(function ($query) use ($request) {
+                        $query->where('time_departed', '<=', $request->time_departed)
+                            ->where('time_returned', '>=', $request->time_returned);
+                    });
             })->exists();
 
         if ($vehicleOverlap) {
-            return back()->withErrors(['overlap' => 'This vehicle is already scheduled during that time.']);
+            return back()
+                ->withErrors(['overlap' => 'This vehicle is already scheduled during that time.'])
+                ->withInput();
         }
 
         $driverOverlap = FuelTripLog::where('driver_id', $request->driver_id)
             ->whereDate('date_fueled', $request->date_fueled)
             ->where(function ($query) use ($request) {
                 $query->whereBetween('time_departed', [$request->time_departed, $request->time_returned])
-                      ->orWhereBetween('time_returned', [$request->time_departed, $request->time_returned])
-                      ->orWhere(function ($query) use ($request) {
-                          $query->where('time_departed', '<=', $request->time_departed)
-                                ->where('time_returned', '>=', $request->time_returned);
-                      });
+                    ->orWhereBetween('time_returned', [$request->time_departed, $request->time_returned])
+                    ->orWhere(function ($query) use ($request) {
+                        $query->where('time_departed', '<=', $request->time_departed)
+                            ->where('time_returned', '>=', $request->time_returned);
+                    });
             })->exists();
 
         if ($driverOverlap) {
-            return back()->withErrors(['overlap' => 'This driver is already scheduled during that time.']);
+            return back()
+                ->withErrors(['overlap' => 'This driver is already scheduled during that time.'])
+                ->withInput();
         }
 
         $ticketNumber = FuelTripLog::generateTripTicketNumber();
@@ -87,17 +94,19 @@ class FuelTripLogController extends Controller
             'amount' => $request->amount,
             'fuel_type' => $request->fuel_type,
             'place_visited' => $request->place_visited,
-            'date_fueled' => $request->date_fueled
+            'date_fueled' => $request->date_fueled,
         ]);
 
         return redirect()
             ->route('fuel_trip_logs.index')
             ->with('success', 'Fuel Trip Log created successfully.');
     }
+
     public function edit(FuelTripLog $log)
     {
         return view('fuel_trip_logs.edit', compact('log'));
     }
+
     public function updateStatus(Request $request, FuelTripLog $log)
     {
         $request->validate([

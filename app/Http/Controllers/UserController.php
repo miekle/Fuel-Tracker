@@ -13,7 +13,7 @@ class UserController extends Controller
 {
     public function index()
     {
-        $users = User::with('department')->get();
+        $users = User::with('department')->latest()->get();
         return view('users.index', compact('users'));
     }
 

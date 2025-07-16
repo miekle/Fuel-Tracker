@@ -7,11 +7,12 @@ use Illuminate\Http\Request;
 
 class DepartmentController extends Controller
 {
-    public function index()
+public function index()
     {
-        $departments = Department::all();
+        $departments = Department::latest()->get();
         return view('departments.index', compact('departments'));
     }
+
 
     public function create()
     {

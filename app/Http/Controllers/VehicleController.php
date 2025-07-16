@@ -11,7 +11,7 @@ class VehicleController extends Controller
 {
     public function index()
     {
-        $vehicles = Vehicle::with('department')->get();
+        $vehicles = Vehicle::with('department')->latest()->get();
         return view('vehicles.index', compact('vehicles'));
     }
 

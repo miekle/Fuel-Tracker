@@ -11,7 +11,7 @@ class DriverController extends Controller
 {
     public function index()
     {
-        $drivers = Driver::with('department')->get();
+        $drivers = Driver::with('department')->latest()->get();
         return view('drivers.index', compact('drivers'));
     }
 

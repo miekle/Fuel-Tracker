@@ -33,7 +33,7 @@
             <tr>
                 <td>{{ $driver->driver_code }}</td>
                 <td>{{ $driver->first_name }} {{ $driver->last_name }}</td>
-                <td>{{ \Carbon\Carbon::parse($driver->employment_date)->format('F Y') }}</td>
+                <td>{{ \Carbon\Carbon::parse($driver->employment_date)->format('F d, Y') }}</td>
                 <td>
                     {{ optional($driver->department)->department_code }} -
                     {{ optional($driver->department)->name }}
