@@ -13,6 +13,10 @@ return new class extends Migration {
             $table->string('vehicle_code')->unique();
             $table->string('plate_number');
             $table->string('orcr');
+            $table->foreignId('department_id')
+                  ->nullable()
+                  ->constrained()
+                  ->nullOnDelete(); // Foreign key to departments.id, null if department deleted
             $table->timestamps();
         });
     }

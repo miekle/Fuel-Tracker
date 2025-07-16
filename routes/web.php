@@ -47,6 +47,11 @@ Route::middleware(['auth'])->group(function () {
         Route::post('fuel-trip-logs', [FuelTripLogController::class, 'store'])->name('fuel_trip_logs.store');
     });
 
+    Route::middleware('role:staff|accountant')->group(function () {
+        Route::get('fuel-trip-logs/{log}/edit', [FuelTripLogController::class, 'edit'])->name('fuel_trip_logs.edit');
+        Route::get('/fuel-trip-logs/export/pdf', [FuelTripLogController::class, 'exportPDF'])->name('fuel_trip_logs.export_pdf');
+    });
+
     Route::middleware('role:accountant')->group(function () {
         Route::get('fuel-trip-logs/{log}/edit', [FuelTripLogController::class, 'edit'])->name('fuel_trip_logs.edit');
         Route::put('fuel-trip-logs/{log}/status', [FuelTripLogController::class, 'updateStatus'])->name('fuel_trip_logs.updateStatus');

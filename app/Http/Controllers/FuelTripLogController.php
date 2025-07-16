@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\FuelTripLog;
 use App\Models\Driver;
 use App\Models\Vehicle;
+use PDF;
 
 class FuelTripLogController extends Controller
 {
@@ -118,5 +119,22 @@ class FuelTripLogController extends Controller
         return redirect()
             ->route('fuel_trip_logs.index')
             ->with('success', 'Fuel Trip Log status updated successfully.');
+    }
+
+    public function exportPDF()
+    {
+        $user = Auth::user();
+
+        $logs = FuelTripLog::with(['vehicle', 'driver', 'recorder'])
+            ->when($user->role === 'staff', function ($query) use ($user) {
+                return $query->whereHas('recorder', function ($q) use ($user) {
+                    $q->where('assigned_department_id', $user->assigned_department_id);
+                });
+            })
+            ->latest()
+            ->get();
+
+        $pdf = PDF::loadView('fuel_trip_logs.pdf', compact('logs'));
+        return $pdf->download('fuel-trip-logs.pdf');
     }
 }

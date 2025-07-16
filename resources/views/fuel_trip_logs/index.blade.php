@@ -34,7 +34,7 @@
                 <th>Fuel Used</th>
                 <th>Recorded By</th>
                 <th>Status</th>
-                @role('accountant')<th>Action</th>@endrole
+                @role('staff|accountant')<th>Action</th>@endrole
             </tr>
         </thead>
         <tbody>
@@ -57,11 +57,12 @@
                         {{ ucfirst($log->status) }}
                     </span>
                 </td>
-                @role('accountant')
+                @role('staff|accountant')
                 <td>
                     <a href="{{ route('fuel_trip_logs.edit', $log->id) }}" class="btn btn-sm btn-outline-primary">
                         Edit
                     </a>
+                    <a href="{{ route('fuel_trip_logs.export_pdf') }}" class="btn btn-outline-danger mb-3">Export to PDF</a>
                 </td>
                 @endrole
             </tr>
