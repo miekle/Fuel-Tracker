@@ -2,74 +2,106 @@
 
 @section('content')
 <div class="container">
-    <h2 class="mb-4">Update Fuel Trip Log Status</h2>
+    <h2 class="mb-4">Edit Fuel Trip Log</h2>
 
-    <form action="{{ route('fuel_trip_logs.updateStatus', $log->id) }}" method="POST">
+    @if($errors->any())
+        <div class="alert alert-danger">
+            <ul class="mb-0">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <form action="{{ route('fuel_trip_logs.update', $log->id) }}" method="POST">
         @csrf
         @method('PUT')
 
         <div class="mb-3">
-            <label class="form-label">Trip Ticket Number</label>
-            <input type="text" class="form-control" value="{{ $log->trip_ticket_number }}" disabled>
+            <label class="form-label">Trip Ticket #</label>
+            <input type="text" value="{{ $log->trip_ticket_number }}" class="form-control" disabled>
         </div>
 
-        <div class="row mb-3">
-            <div class="col-md-6">
-                <label class="form-label">Vehicle</label>
-                <input type="text" class="form-control" value="{{ $log->vehicle?->vehicle_code }} - {{ $log->vehicle?->name }}" disabled>
+        @if(Auth::user()->hasRole('accountant'))
+            <div class="mb-3">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select" required>
+                    <option value="pending" {{ $log->status == 'pending' ? 'selected' : '' }}>Pending</option>
+                    <option value="confirmed" {{ $log->status == 'confirmed' ? 'selected' : '' }}>Confirmed</option>
+                    <option value="cancelled" {{ $log->status == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                </select>
             </div>
-            <div class="col-md-6">
+
+            <div class="mb-3">
+                <label class="form-label">Remarks</label>
+                <textarea name="remarks" class="form-control" rows="3">{{ $log->remarks }}</textarea>
+            </div>
+        @elseif(Auth::user()->hasRole('staff') && $log->status == 'pending')
+            <div class="mb-3">
                 <label class="form-label">Driver</label>
-                <input type="text" class="form-control" value="{{ $log->driver?->driver_code }} - {{ $log->driver?->name }}" disabled>
+                <select name="driver_id" class="form-select" required>
+                    @foreach($drivers as $driver)
+                        <option value="{{ $driver->id }}" {{ $log->driver_id == $driver->id ? 'selected' : '' }}>
+                            {{ $driver->driver_code }} - {{ $driver->name }}
+                        </option>
+                    @endforeach
+                </select>
             </div>
-        </div>
 
-        <div class="row mb-3">
-            <div class="col-md-6">  
-                <label class="form-label">Date</label>
-                <input type="text" class="form-control" value="{{ \Carbon\Carbon::parse($log->date_fueled)->format('F d, Y') }}" disabled>
+            <div class="mb-3">
+                <label class="form-label">Vehicle</label>
+                <select name="vehicle_id" class="form-select" required>
+                    @foreach($vehicles as $vehicle)
+                        <option value="{{ $vehicle->id }}" {{ $log->vehicle_id == $vehicle->id ? 'selected' : '' }}>
+                            {{ $vehicle->vehicle_code }} - {{ $vehicle->name }} ({{ $vehicle->department->department_code ?? 'No Dept' }})
+                        </option>
+                    @endforeach
+                </select>
             </div>
-            <div class="col-md-3">
-                <label class="form-label">Time From</label>
-                <input type="text" class="form-control" value="{{ \Carbon\Carbon::parse($log->time_departed)->format('h:i A') }}" disabled>
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Date Fueled</label>
+                    <input type="date" name="date_fueled" value="{{ $log->date_fueled }}" class="form-control" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Time Departed</label>
+                    <input type="time" name="time_departed" value="{{ \Carbon\Carbon::parse($log->time_departed)->format('H:i') }}" class="form-control" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Time Returned</label>
+                    <input type="time" name="time_returned" value="{{ \Carbon\Carbon::parse($log->time_returned)->format('H:i') }}" class="form-control" required>
+                </div>
             </div>
-            <div class="col-md-3">
-                <label class="form-label">Time To</label>
-                <input type="text" class="form-control" value="{{ \Carbon\Carbon::parse($log->time_returned)->format('h:i A') }}" disabled>
+
+            <div class="mb-3">
+                <label class="form-label">Place Visited</label>
+                <input type="text" name="place_visited" value="{{ $log->place_visited }}" class="form-control" required>
             </div>
-        </div>
 
-        <div class="mb-3">
-            <label class="form-label">Destination</label>
-            <input type="text" class="form-control" value="{{ $log->place_visited }}" disabled>
-        </div>
-
-        <div class="row mb-3">
-            <div class="col-md-6">
-                <label class="form-label">Liters</label>
-                <input type="text" class="form-control" value="{{ number_format($log->liters, 2) }}" disabled>
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">Liters</label>
+                    <input type="number" name="liters" step="0.01" value="{{ $log->liters }}" class="form-control" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Amount</label>
+                    <input type="number" name="amount" step="0.01" value="{{ $log->amount }}" class="form-control" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Fuel Type</label>
+                    <select name="fuel_type" class="form-select" required>
+                        <option value="diesel" {{ $log->fuel_type == 'diesel' ? 'selected' : '' }}>Diesel</option>
+                        <option value="gasoline" {{ $log->fuel_type == 'gasoline' ? 'selected' : '' }}>Gasoline</option>
+                    </select>
+                </div>
             </div>
-            <div class="col-md-6">
-                <label class="form-label">Cost</label>
-                <input type="text" class="form-control" value="₱{{ number_format($log->amount, 2) }}" disabled>
-            </div>
-        </div>
+        @else
+            <div class="alert alert-info">This log is no longer editable.</div>
+        @endif
 
-        <div class="mb-4">
-            <label class="form-label">Fuel Type</label>
-            <input type="text" class="form-control" value="{{ ucfirst($log->fuel_type) }}" disabled>
-        </div>
-
-        <div class="mb-4">
-            <label for="status" class="form-label">Status</label>
-            <select name="status" id="status" class="form-select" required>
-                <option value="pending" {{ $log->status === 'pending' ? 'selected' : '' }}>Pending</option>
-                <option value="confirmed" {{ $log->status === 'confirmed' ? 'selected' : '' }}>Confirmed</option>
-                <option value="cancelled" {{ $log->status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
-            </select>
-        </div>
-
-        <button type="submit" class="btn btn-success">Update Status</button>
+        <button type="submit" class="btn btn-primary">Update</button>
         <a href="{{ route('fuel_trip_logs.index') }}" class="btn btn-secondary">Cancel</a>
     </form>
 </div>

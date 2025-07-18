@@ -11,8 +11,12 @@
         </div>
     @endif
 
-    <div class="mb-3">
-        <input type="text" name="search" id="search-input" class="form-control" placeholder="Search by any column...">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <input type="text" name="search" id="search-input" class="form-control w-50" placeholder="Search by any column...">
+
+        <a href="{{ route('fuel_trip_logs.export_pdf') }}" class="btn btn-danger ms-3">
+            <i class="bi bi-file-earmark-pdf"></i> Export to PDF
+        </a>
     </div>
 
     @role('staff')
@@ -21,8 +25,8 @@
     </div>
     @endrole
 
-    <table class="table table-bordered table-hover" id="logs-table">
-        <thead>
+    <table class="table table-striped table-hover" id="logs-table">
+            <thead class="table-light">
             <tr>
                 <th>Trip Ticket #</th>
                 <th>Date</th>
@@ -34,6 +38,7 @@
                 <th>Fuel Used</th>
                 <th>Recorded By</th>
                 <th>Status</th>
+                <th>Remarks</th>
                 @role('staff|accountant')<th>Action</th>@endrole
             </tr>
         </thead>
@@ -44,8 +49,8 @@
                 <td>{{ \Carbon\Carbon::parse($log->date_fueled)->format('F d, Y') }}</td>
                 <td>{{ $log->vehicle->brand }} {{ $log->vehicle->model }} ({{ $log->vehicle->plate_number }})</td>
                 <td>{{ $log->driver->name }} ({{ $log->driver->driver_code }})</td>
-                <td>{{ $log->driver->department->department_code ?? 'N/A' }}</td>
-                <td>{{ \Carbon\Carbon::parse($log->time_departed)->format('h:i A') }} to {{ \Carbon\Carbon::parse($log->time_returned)->format('h:i A') }}</td>
+                <td>{{ $log->department->department_code ?? 'N/A' }}</td>
+                <td>{{ \Carbon\Carbon::parse($log->time_departed)->format('g:i A') }} to {{ \Carbon\Carbon::parse($log->time_returned)->format('g:i A') }}</td>
                 <td>{{ $log->place_visited }}</td>
                 <td>{{ ucfirst($log->fuel_type) }} {{ number_format($log->liters, 2) }}L / ₱{{ number_format($log->amount, 2) }}</td>
                 <td>{{ $log->recorder->first_name }} {{ $log->recorder->last_name }} - {{ $log->recorder->department->department_code ?? 'N/A' }}</td>
@@ -57,12 +62,20 @@
                         {{ ucfirst($log->status) }}
                     </span>
                 </td>
-                @role('staff|accountant')
+                <td>{{ $log->remarks ?? '-' }}</td>
+                @role('staff')
                 <td>
-                    <a href="{{ route('fuel_trip_logs.edit', $log->id) }}" class="btn btn-sm btn-outline-primary">
-                        Edit
-                    </a>
-                    <a href="{{ route('fuel_trip_logs.export_pdf') }}" class="btn btn-outline-danger mb-3">Export to PDF</a>
+                    @if($log->status === 'pending')
+                        <a href="{{ route('fuel_trip_logs.edit', $log->id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                    @endif
+                </td>
+                @endrole
+
+                @role('accountant')
+                <td>
+                    @if($log->status === 'pending')
+                        <a href="{{ route('fuel_trip_logs.edit_status', $log->id) }}" class="btn btn-sm btn-outline-primary">Edit Status</a>
+                    @endif
                 </td>
                 @endrole
             </tr>

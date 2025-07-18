@@ -19,8 +19,8 @@
         <input type="text" id="search-input" class="form-control" placeholder="Search by any column...">
     </div>
 
-    <table class="table table-bordered table-hover" id="vehicles-table">
-        <thead>
+    <table class="table table-striped table-hover" id="vehicles-table">
+        <thead class="table-light">
             <tr>
                 <th>Vehicle Code</th>
                 <th>Brand</th>

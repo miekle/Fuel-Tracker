@@ -154,7 +154,6 @@
                     <th>Destination</th>
                     <th>Fuel Used</th>
                     <th>Status</th>
-                    <th>Action</th>
                 </tr>
             </thead>
             <tbody>
@@ -170,18 +169,13 @@
                             {{ $trip->driver->first_name ?? '' }} {{ $trip->driver->last_name ?? '' }}
                             ({{ $trip->driver->driver_code ?? '' }})
                         </td>
-                        <td>{{ $trip->time_departed }}–{{ $trip->time_returned }}</td>
+                        <td>{{ \Carbon\Carbon::parse($trip->time_departed)->format('g:i A') }} to {{ \Carbon\Carbon::parse($trip->time_returned)->format('g:i A') }}</td>
                         <td>{{ $trip->place_visited }}</td>
                         <td>{{ ucfirst($trip->fuel_type) }} {{ $trip->liters }}L / ₱{{ number_format($trip->amount, 2) }}</td>
                         <td>
                             <span class="badge bg-{{ $trip->status === 'confirmed' ? 'success' : ($trip->status === 'cancelled' ? 'danger' : 'secondary') }}">
                                 {{ ucfirst($trip->status) }}
                             </span>
-                        </td>
-                        <td>
-                            @role('accountant')
-                                <a href="{{ route('fuel_trip_logs.edit', $trip) }}" class="btn btn-sm btn-outline-primary">Edit</a>
-                            @endrole
                         </td>
                     </tr>
                 @empty

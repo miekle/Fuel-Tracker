@@ -8,6 +8,7 @@ use App\Models\FuelTripLog;
 use App\Models\Driver;
 use App\Models\Vehicle;
 use PDF;
+use Carbon\Carbon;
 
 class FuelTripLogController extends Controller
 {
@@ -44,42 +45,45 @@ class FuelTripLogController extends Controller
             'liters' => 'required|numeric',
             'amount' => 'required|numeric',
             'fuel_type' => 'required|in:diesel,gasoline',
-            'place_visited' => 'required',
+            'place_visited' => 'required|string',
             'date_fueled' => 'required|date',
         ]);
 
-        $vehicleOverlap = FuelTripLog::where('vehicle_id', $request->vehicle_id)
+        $user = Auth::user();
+
+        // Parse times to 24-hour format
+        $timeDeparted = Carbon::createFromFormat('H:i', $request->time_departed)->format('H:i');
+        $timeReturned = Carbon::createFromFormat('H:i', $request->time_returned)->format('H:i');
+
+        // Conflict checks
+        $vehicleConflict = FuelTripLog::where('vehicle_id', $request->vehicle_id)
             ->whereDate('date_fueled', $request->date_fueled)
-            ->where(function ($query) use ($request) {
-                $query->whereBetween('time_departed', [$request->time_departed, $request->time_returned])
-                    ->orWhereBetween('time_returned', [$request->time_departed, $request->time_returned])
-                    ->orWhere(function ($query) use ($request) {
-                        $query->where('time_departed', '<=', $request->time_departed)
-                            ->where('time_returned', '>=', $request->time_returned);
+            ->where(function ($q) use ($timeDeparted, $timeReturned) {
+                $q->whereBetween('time_departed', [$timeDeparted, $timeReturned])
+                    ->orWhereBetween('time_returned', [$timeDeparted, $timeReturned])
+                    ->orWhere(function ($sub) use ($timeDeparted, $timeReturned) {
+                        $sub->where('time_departed', '<=', $timeDeparted)
+                            ->where('time_returned', '>=', $timeReturned);
                     });
             })->exists();
 
-        if ($vehicleOverlap) {
-            return back()
-                ->withErrors(['overlap' => 'This vehicle is already scheduled during that time.'])
-                ->withInput();
+        if ($vehicleConflict) {
+            return back()->withErrors(['overlap' => 'This vehicle is already scheduled during that time.'])->withInput();
         }
 
-        $driverOverlap = FuelTripLog::where('driver_id', $request->driver_id)
+        $driverConflict = FuelTripLog::where('driver_id', $request->driver_id)
             ->whereDate('date_fueled', $request->date_fueled)
-            ->where(function ($query) use ($request) {
-                $query->whereBetween('time_departed', [$request->time_departed, $request->time_returned])
-                    ->orWhereBetween('time_returned', [$request->time_departed, $request->time_returned])
-                    ->orWhere(function ($query) use ($request) {
-                        $query->where('time_departed', '<=', $request->time_departed)
-                            ->where('time_returned', '>=', $request->time_returned);
+            ->where(function ($q) use ($timeDeparted, $timeReturned) {
+                $q->whereBetween('time_departed', [$timeDeparted, $timeReturned])
+                    ->orWhereBetween('time_returned', [$timeDeparted, $timeReturned])
+                    ->orWhere(function ($sub) use ($timeDeparted, $timeReturned) {
+                        $sub->where('time_departed', '<=', $timeDeparted)
+                            ->where('time_returned', '>=', $timeReturned);
                     });
             })->exists();
 
-        if ($driverOverlap) {
-            return back()
-                ->withErrors(['overlap' => 'This driver is already scheduled during that time.'])
-                ->withInput();
+        if ($driverConflict) {
+            return back()->withErrors(['overlap' => 'This driver is already scheduled during that time.'])->withInput();
         }
 
         $ticketNumber = FuelTripLog::generateTripTicketNumber();
@@ -89,8 +93,62 @@ class FuelTripLogController extends Controller
             'vehicle_id' => $request->vehicle_id,
             'driver_id' => $request->driver_id,
             'recorded_by' => Auth::id(),
-            'time_departed' => $request->time_departed,
-            'time_returned' => $request->time_returned,
+            'time_departed' => $timeDeparted,
+            'time_returned' => $timeReturned,
+            'liters' => $request->liters,
+            'amount' => $request->amount,
+            'fuel_type' => $request->fuel_type,
+            'place_visited' => $request->place_visited,
+            'date_fueled' => $request->date_fueled,
+            'department_id' => $user->assigned_department_id,
+        ]);
+
+        return redirect()->route('fuel_trip_logs.index')->with('success', 'Fuel Trip Log created successfully.');
+    }
+
+    public function edit(FuelTripLog $log)
+    {
+        $user = Auth::user();
+
+        if ($user->role === 'staff' && $log->status === 'pending' && $log->recorded_by === $user->id) {
+            return view('fuel_trip_logs.edit', [
+                'log' => $log,
+                'vehicles' => Vehicle::all(),
+                'drivers' => Driver::all(),
+            ]);
+        }
+
+        abort(403, 'Unauthorized access to edit.');
+    }
+
+    public function update(Request $request, FuelTripLog $log)
+    {
+        $user = Auth::user();
+
+        if ($user->role !== 'staff' || $log->recorded_by !== $user->id || $log->status !== 'pending') {
+            abort(403, 'Unauthorized staff update.');
+        }
+
+        $request->validate([
+            'vehicle_id' => 'required|exists:vehicles,id',
+            'driver_id' => 'required|exists:drivers,id',
+            'time_departed' => 'required|date_format:H:i',
+            'time_returned' => 'required|date_format:H:i|after:time_departed',
+            'liters' => 'required|numeric',
+            'amount' => 'required|numeric',
+            'fuel_type' => 'required|in:diesel,gasoline',
+            'place_visited' => 'required',
+            'date_fueled' => 'required|date',
+        ]);
+
+        $timeDeparted = Carbon::createFromFormat('H:i', $request->time_departed)->format('H:i');
+        $timeReturned = Carbon::createFromFormat('H:i', $request->time_returned)->format('H:i');
+
+        $log->update([
+            'vehicle_id' => $request->vehicle_id,
+            'driver_id' => $request->driver_id,
+            'time_departed' => $timeDeparted,
+            'time_returned' => $timeReturned,
             'liters' => $request->liters,
             'amount' => $request->amount,
             'fuel_type' => $request->fuel_type,
@@ -98,27 +156,39 @@ class FuelTripLogController extends Controller
             'date_fueled' => $request->date_fueled,
         ]);
 
-        return redirect()
-            ->route('fuel_trip_logs.index')
-            ->with('success', 'Fuel Trip Log created successfully.');
+        return redirect()->route('fuel_trip_logs.index')->with('success', 'Fuel Trip Log updated successfully.');
     }
 
-    public function edit(FuelTripLog $log)
+    public function editStatus(FuelTripLog $log)
     {
-        return view('fuel_trip_logs.edit', compact('log'));
+        $user = Auth::user();
+
+        if ($user->role !== 'accountant') {
+            abort(403, 'Only accountants can access this page.');
+        }
+
+        return view('fuel_trip_logs.edit_status', compact('log'));
     }
 
     public function updateStatus(Request $request, FuelTripLog $log)
     {
+        $user = Auth::user();
+
+        if ($user->role !== 'accountant') {
+            abort(403, 'Only accountants can update status.');
+        }
+
         $request->validate([
-            'status' => 'required|in:pending,cancelled,confirmed'
+            'status' => 'required|in:pending,cancelled,confirmed',
+            'remarks' => 'nullable|string|max:1000'
         ]);
 
-        $log->update(['status' => $request->status]);
+        $log->update([
+            'status' => $request->status,
+            'remarks' => $request->remarks,
+        ]);
 
-        return redirect()
-            ->route('fuel_trip_logs.index')
-            ->with('success', 'Fuel Trip Log status updated successfully.');
+        return redirect()->route('fuel_trip_logs.index')->with('success', 'Fuel Trip Log status updated.');
     }
 
     public function exportPDF()

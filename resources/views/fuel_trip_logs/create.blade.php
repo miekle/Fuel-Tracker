@@ -23,7 +23,7 @@
                 <option value="">Select driver</option>
                 @foreach($drivers as $driver)
                     <option value="{{ $driver->id }}" {{ old('driver_id') == $driver->id ? 'selected' : '' }}>
-                        {{ $driver->driver_code }} - {{ $driver->name }}
+                        {{ $driver->driver_code }} - {{ $driver->name }} - {{ $driver->department->department_code ?? 'No Department' }}
                     </option>
                 @endforeach
             </select>

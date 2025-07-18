@@ -7,8 +7,8 @@
     <a href="{{ route('departments.create') }}" class="btn btn-primary mb-3">Add Department</a>
     @endrole
 
-    <table class="table table-bordered">
-        <thead>
+    <table class="table table-striped table-hover">
+        <thead class="table-light">
             <tr>
                 <th>Department Code</th>
                 <th>Name</th>

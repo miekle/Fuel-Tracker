@@ -7,8 +7,8 @@
     <a href="{{ route('users.create') }}" class="btn btn-primary mb-3">Add User</a>
     @endrole
 
-    <table class="table table-bordered">
-        <thead>
+    <table class="table table-striped table-hover">
+        <thead class="table-light">
             <tr>
                 <th>Full Name</th>
                 <th>Email</th>
