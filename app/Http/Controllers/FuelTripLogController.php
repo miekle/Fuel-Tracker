@@ -30,8 +30,9 @@ class FuelTripLogController extends Controller
 
     public function create()
     {
+
         $vehicles = Vehicle::all();
-        $drivers = Driver::all();
+        $drivers = Driver::where('department_id', Auth::user()->assigned_department_id)->get();
         return view('fuel_trip_logs.create', compact('vehicles', 'drivers'));
     }
 
@@ -205,6 +206,21 @@ class FuelTripLogController extends Controller
             ->get();
 
         $pdf = PDF::loadView('fuel_trip_logs.pdf', compact('logs'));
-        return $pdf->download('fuel-trip-logs.pdf');
+        return $pdf->download('all-fuel-trip-logs.pdf');
+    }
+
+    public function exportSelectedPDF(Request $request)
+    {
+        $request->validate([
+            'log_ids' => 'required|array',
+            'log_ids.*' => 'exists:fuel_trip_logs,id',
+        ]);
+
+        $logs = FuelTripLog::with(['vehicle', 'driver', 'department', 'recorder.department'])
+            ->whereIn('id', $request->log_ids)
+            ->get();
+
+        $pdf = PDF::loadView('fuel_trip_logs.pdf', compact('logs'));
+        return $pdf->download('fuel_trip_logs.pdf');
     }
 }

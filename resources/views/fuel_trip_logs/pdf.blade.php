@@ -77,7 +77,7 @@
     <div class="header">
         <img src="{{ public_path('images/logo.png') }}" alt="Logo">
         <h1>Fuel Trip Logs Report</h1>
-        <p>Generated on {{ now()->format('F d, Y') }}</p>
+        <p>Generated on {{ now()->format('F d, Y \a\t g:i A') }}</p>
     </div>
 
     <table>

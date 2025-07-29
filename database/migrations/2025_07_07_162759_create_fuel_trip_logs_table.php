@@ -8,6 +8,8 @@ return new class extends Migration {
     public function up(): void {
         Schema::create('fuel_trip_logs', function (Blueprint $table) {
             $table->id();
+            $table->unsignedBigInteger('department_id')->nullable();
+            $table->foreign('department_id')->references('id')->on('departments')->onDelete('set null');
             $table->string('trip_ticket_number')->unique();
             $table->unsignedBigInteger('vehicle_id');
             $table->foreign('vehicle_id')->references('id')->on('vehicles')->onDelete('cascade');
@@ -23,6 +25,7 @@ return new class extends Migration {
             $table->string('place_visited');
             $table->date('date_fueled');
             $table->enum('status', ['pending', 'cancelled', 'confirmed'])->default('pending');
+            $table->string('remarks')->nullable();
             $table->timestamps();
         });
     }

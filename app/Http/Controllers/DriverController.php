@@ -11,7 +11,15 @@ class DriverController extends Controller
 {
     public function index()
     {
-        $drivers = Driver::with('department')->latest()->get();
+        $user = Auth::user();
+
+        $drivers = Driver::with('department')
+        ->when($user->role === 'staff', function ($query) use ($user) {
+            $query->where('department_id', $user->assigned_department_id);
+        })
+        ->latest()
+        ->get();
+
         return view('drivers.index', compact('drivers'));
     }
 
