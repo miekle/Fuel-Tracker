@@ -11,6 +11,7 @@ class FuelTripLog extends Model
 
     protected $fillable = [
         'trip_ticket_number',
+        'delivery_receipt_number',
         'vehicle_id',
         'driver_id',
         'recorded_by',
@@ -27,17 +28,6 @@ class FuelTripLog extends Model
         'remarks',
         'department_id',
     ];
-
-    /**
-     * Auto-generate a unique trip ticket number with daily reset.
-     */
-    public static function generateTripTicketNumber()
-    {
-        $date = now()->format('md');
-        $prefix = 'TT-' . $date . '-';
-        $count = self::whereDate('created_at', now()->toDateString())->count() + 1;
-        return $prefix . str_pad($count, 4, '0', STR_PAD_LEFT);
-    }
 
     /**
      * Relationships
@@ -61,4 +51,9 @@ class FuelTripLog extends Model
     {
         return $this->belongsTo(Department::class);
     }
+    public function purchaseOrder()
+    {
+        return $this->belongsTo(PurchaseOrder::class, 'purchase_order_id');
+    }
+
 }

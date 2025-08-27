@@ -1,43 +1,129 @@
 @extends('layouts.app')
 
 @section('content')
+<style>
+    body {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef, #dee2e6);
+        min-height: 100vh;
+        background-attachment: fixed;
+    }
+    .page-title {
+        font-weight: 700;
+        font-size: 1.6rem;
+        color: #333;
+    }
+    .card {
+        border-radius: 14px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        border: none;
+        background: #fff;
+    }
+    .btn {
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.12);
+    }
+    .search-wrapper {
+        position: relative;
+        width: 100%;
+        max-width: 320px;
+    }
+    .search-wrapper input {
+        padding-left: 2.2rem;
+        border-radius: 8px;
+    }
+    .search-wrapper i {
+        position: absolute;
+        top: 50%;
+        left: 12px;
+        transform: translateY(-50%);
+        color: #6c757d;
+    }
+    .table {
+        border-radius: 12px;
+        overflow: hidden;
+        background: #fff;
+    }
+    .table thead {
+        background: #f1f3f5;
+        font-weight: 600;
+        text-transform: none; /* keep names as written */
+        font-size: 0.85rem;
+    }
+    .table-hover tbody tr:hover {
+        background-color: rgba(13,110,253,0.06);
+        transition: background 0.2s ease;
+    }
+    .badge {
+        border-radius: 20px;
+        font-size: 0.75rem;
+        padding: 0.4em 0.7em;
+    }
+    .alert {
+        border-radius: 10px;
+        box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    }
+</style>
+
 <div class="container">
-    <h2 class="mb-4">Fuel Trip Logs</h2>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="page-title">⛽ Fuel Trip Logs</h2>
+
+        @role('staff')
+        <a href="{{ route('fuel_trip_logs.create') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Add Log
+        </a>
+        @endrole
+    </div>
 
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <strong>Success!</strong> {{ session('success') }}
+            <strong>✅ Success!</strong> {{ session('success') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     @endif
 
-    <form id="export-form" action="{{ route('fuel_trip_logs.export_selected') }}" method="POST">
-        @csrf
+    <div class="card mb-4">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="search-wrapper">
+                <i class="bi bi-search"></i>
+                <input type="text" name="search" id="search-input" class="form-control" placeholder="Search logs...">
+            </div>
 
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <input type="text" name="search" id="search-input" class="form-control w-50" placeholder="Search by any column...">
-
-            <div>
-                <button type="submit" class="btn btn-danger me-2">
-                    <i class="bi bi-file-earmark-pdf"></i> Export Selected to PDF
-                </button>
+            <div class="d-flex gap-2">
+                <form id="export-date-form" action="{{ route('fuel_trip_logs.exportByDate') }}" method="POST" class="d-flex gap-2 flex-wrap align-items-center">
+                    @csrf
+                    <input type="date" name="start_date" class="form-control" required>
+                    <input type="date" name="end_date" class="form-control" required>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="bi bi-calendar-range"></i> Export by Date
+                    </button>
+                </form>
+                <form id="export-form" action="{{ route('fuel_trip_logs.export_selected') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-file-earmark-pdf"></i> Export Selected
+                    </button>
+                </form>
                 <a href="{{ route('fuel_trip_logs.export_pdf') }}" class="btn btn-secondary">
-                    <i class="bi bi-file-earmark-pdf"></i> Export All
+                    <i class="bi bi-download"></i> Export All
                 </a>
             </div>
         </div>
+    </div>
 
-        @role('staff')
-        <div class="mb-3">
-            <a href="{{ route('fuel_trip_logs.create') }}" class="btn btn-primary">Add Fuel Trip Log</a>
-        </div>
-        @endrole
-
-        <table class="table table-striped table-hover" id="logs-table">
-            <thead class="table-light">
+    <div class="table-responsive shadow-sm">
+        <table class="table table-hover align-middle" id="logs-table">
+            <thead>
                 <tr>
                     <th><input type="checkbox" id="select-all"></th>
                     <th>Trip Ticket #</th>
+                    <th>Delivery Receipt #</th>
+                    <th>Purchase Order</th>
                     <th>Date</th>
                     <th>Vehicle</th>
                     <th>Driver</th>
@@ -55,12 +141,14 @@
                 @foreach($logs as $log)
                 <tr>
                     <td><input type="checkbox" name="log_ids[]" value="{{ $log->id }}"></td>
-                    <td>{{ $log->trip_ticket_number }}</td>
-                    <td>{{ \Carbon\Carbon::parse($log->date_fueled)->format('F d, Y') }}</td>
+                    <td>{{ $log->trip_ticket_number ?? 'N/A' }}</td>
+                    <td>{{ $log->delivery_receipt_number ?? 'N/A' }}</td>
+                    <td>{{ $log->purchaseOrder->purchase_order_number ?? 'N/A' }}</td>
+                    <td>{{ \Carbon\Carbon::parse($log->date_fueled)->format('M d, Y') }}</td>
                     <td>{{ $log->vehicle->brand }} {{ $log->vehicle->model }} ({{ $log->vehicle->plate_number }})</td>
                     <td>{{ $log->driver->name }} ({{ $log->driver->driver_code }})</td>
                     <td>{{ $log->department->department_code ?? 'N/A' }}</td>
-                    <td>{{ \Carbon\Carbon::parse($log->time_departed)->format('g:i A') }} to {{ \Carbon\Carbon::parse($log->time_returned)->format('g:i A') }}</td>
+                    <td>{{ \Carbon\Carbon::parse($log->time_departed)->format('g:i A') }} – {{ \Carbon\Carbon::parse($log->time_returned)->format('g:i A') }}</td>
                     <td>{{ $log->place_visited }}</td>
                     <td>{{ ucfirst($log->fuel_type) }} {{ number_format($log->liters, 2) }}L / ₱{{ number_format($log->amount, 2) }}</td>
                     <td>{{ $log->recorder->first_name }} {{ $log->recorder->last_name }} - {{ $log->recorder->department->department_code ?? 'N/A' }}</td>
@@ -77,7 +165,9 @@
                     @role('staff')
                     <td>
                         @if($log->status === 'pending' && $log->recorded_by === Auth::id())
-                            <a href="{{ route('fuel_trip_logs.edit', $log->id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+                            <a href="{{ route('fuel_trip_logs.edit', $log->id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
                         @endif
                     </td>
                     @endrole
@@ -85,7 +175,9 @@
                     @role('accountant')
                     <td>
                         @if($log->status === 'pending')
-                            <a href="{{ route('fuel_trip_logs.edit_status', $log->id) }}" class="btn btn-sm btn-outline-primary">Edit Status</a>
+                            <a href="{{ route('fuel_trip_logs.edit_status', $log->id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil-square"></i> Edit Status
+                            </a>
                         @endif
                     </td>
                     @endrole
@@ -93,8 +185,11 @@
                 @endforeach
             </tbody>
         </table>
-    </form>
+    </div>
 </div>
+
+<!-- Bootstrap Icons -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

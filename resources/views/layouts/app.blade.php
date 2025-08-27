@@ -3,10 +3,13 @@
 <head>
     <meta charset="UTF-8" />
     <title>FuelTracker System</title>
+
+    <link rel="icon" type="image/png" href="{{ asset('images/logo.png') }}">
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
     <style>
         .navbar-custom {
-            background-color: #0056b3;
+            background: linear-gradient(90deg, #004085, #0069d9);
         }
         .navbar-brand {
             font-size: 1.6rem;
@@ -66,6 +69,9 @@
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {{ str_starts_with($currentRoute, 'drivers') ? 'active' : '' }}" href="{{ route('drivers.index') }}">Drivers</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ str_starts_with($currentRoute, 'purchase_orders') ? 'active' : '' }}" href="{{ route('purchase_orders.index') }}">Purchase Orders</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link {{ str_starts_with($currentRoute, 'departments') ? 'active' : '' }}" href="{{ route('departments.index') }}">Departments</a>

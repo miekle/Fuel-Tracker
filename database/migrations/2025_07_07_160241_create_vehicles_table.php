@@ -16,7 +16,7 @@ return new class extends Migration {
             $table->foreignId('department_id')
                   ->nullable()
                   ->constrained()
-                  ->nullOnDelete(); // Foreign key to departments.id, null if department deleted
+                  ->nullOnDelete();
             $table->timestamps();
         });
     }

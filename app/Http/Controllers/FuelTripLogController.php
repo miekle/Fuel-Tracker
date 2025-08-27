@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Models\FuelTripLog;
 use App\Models\Driver;
 use App\Models\Vehicle;
+use App\Models\PurchaseOrder;
 use PDF;
 use Carbon\Carbon;
 
@@ -33,7 +34,9 @@ class FuelTripLogController extends Controller
 
         $vehicles = Vehicle::all();
         $drivers = Driver::where('department_id', Auth::user()->assigned_department_id)->get();
-        return view('fuel_trip_logs.create', compact('vehicles', 'drivers'));
+        $purchaseOrders = PurchaseOrder::all();
+
+        return view('fuel_trip_logs.create', compact('vehicles', 'drivers', 'purchaseOrders'));
     }
 
     public function store(Request $request)
@@ -87,10 +90,10 @@ class FuelTripLogController extends Controller
             return back()->withErrors(['overlap' => 'This driver is already scheduled during that time.'])->withInput();
         }
 
-        $ticketNumber = FuelTripLog::generateTripTicketNumber();
-
         FuelTripLog::create([
-            'trip_ticket_number' => $ticketNumber,
+            'trip_ticket_number' => $request->trip_ticket_number,
+            'delivery_receipt_number' => $request->delivery_receipt_number,
+            'purchase_order_id' => $request->purchase_order_id, // matches your form
             'vehicle_id' => $request->vehicle_id,
             'driver_id' => $request->driver_id,
             'recorded_by' => Auth::id(),
@@ -103,6 +106,7 @@ class FuelTripLogController extends Controller
             'date_fueled' => $request->date_fueled,
             'department_id' => $user->assigned_department_id,
         ]);
+
 
         return redirect()->route('fuel_trip_logs.index')->with('success', 'Fuel Trip Log created successfully.');
     }
@@ -205,7 +209,10 @@ class FuelTripLogController extends Controller
             ->latest()
             ->get();
 
-        $pdf = PDF::loadView('fuel_trip_logs.pdf', compact('logs'));
+        $department = $user->department ?? null;
+
+        $pdf = PDF::loadView('fuel_trip_logs.pdf', compact('logs', 'department'))
+        ->setPaper('a4', 'landscape');
         return $pdf->download('all-fuel-trip-logs.pdf');
     }
 
@@ -220,7 +227,35 @@ class FuelTripLogController extends Controller
             ->whereIn('id', $request->log_ids)
             ->get();
 
-        $pdf = PDF::loadView('fuel_trip_logs.pdf', compact('logs'));
+        $department = Auth::user()->department ?? null;
+
+        $pdf = PDF::loadView('fuel_trip_logs.pdf', compact('logs', 'department'))
+        ->setPaper('a4', 'landscape');
         return $pdf->download('fuel_trip_logs.pdf');
+    }
+
+    public function exportByDate(Request $request)
+    {
+        $request->validate([
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+        ]);
+
+        $user = Auth::user();
+
+        $logs = FuelTripLog::with(['vehicle', 'driver', 'recorder', 'department'])
+            ->when($user->role === 'staff', function($query) use ($user) {
+                $query->whereHas('recorder', fn($q) => $q->where('assigned_department_id', $user->assigned_department_id));
+            })
+            ->whereBetween('date_fueled', [$request->start_date, $request->end_date])
+            ->latest()
+            ->get();
+
+        $department = $user->department ?? null;
+
+        $pdf = PDF::loadView('fuel_trip_logs.pdf', compact('logs', 'department'))
+            ->setPaper('a4', 'landscape');
+
+        return $pdf->download('fuel_trip_logs_' . now()->format('Ymd_His') . '.pdf');
     }
 }

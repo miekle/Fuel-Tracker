@@ -77,6 +77,7 @@
     <div class="header">
         <img src="{{ public_path('images/logo.png') }}" alt="Logo">
         <h1>Fuel Trip Logs Report</h1>
+        <h3>Prepared by {{ $department->name ?? '' }}</h3>
         <p>Generated on {{ now()->format('F d, Y \a\t g:i A') }}</p>
     </div>
 
@@ -87,13 +88,9 @@
                 <th>Date Fueled</th>
                 <th>Vehicle</th>
                 <th>Driver</th>
-                <th>Department</th>
                 <th>Time Used</th>
                 <th>Place Visited</th>
                 <th>Fuel Used</th>
-                <th>Recorded By</th>
-                <th>Status</th>
-                <th>Remarks</th>
             </tr>
         </thead>
         <tbody>
@@ -103,16 +100,12 @@
                     <td>{{ \Carbon\Carbon::parse($log->date_fueled)->format('F d, Y') }}</td>
                     <td>{{ $log->vehicle->brand }} {{ $log->vehicle->model }} ({{ $log->vehicle->plate_number }})</td>
                     <td>{{ $log->driver->name }} ({{ $log->driver->driver_code }})</td>
-                    <td>{{ $log->department->department_code ?? 'N/A' }}</td>
                     <td>
                         {{ \Carbon\Carbon::parse($log->time_departed)->format('g:i A') }} to 
                         {{ \Carbon\Carbon::parse($log->time_returned)->format('g:i A') }}
                     </td>
                     <td>{{ $log->place_visited }}</td>
                     <td>{{ ucfirst($log->fuel_type) }} {{ number_format($log->liters, 2) }}L / ₱{{ number_format($log->amount, 2) }}</td>
-                    <td>{{ $log->recorder->first_name }} {{ $log->recorder->last_name }} - {{ $log->recorder->department->department_code ?? 'N/A' }}</td>
-                    <td class="status-{{ strtolower($log->status) }}">{{ ucfirst($log->status) }}</td>
-                    <td>{{ $log->remarks ?? '-' }}</td>
                 </tr>
             @endforeach
         </tbody>

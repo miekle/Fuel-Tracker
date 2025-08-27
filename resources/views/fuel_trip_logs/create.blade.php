@@ -18,6 +18,29 @@
         @csrf
 
         <div class="mb-3">
+            <label class="form-label">Trip Ticket Number</label>
+            <input type="text" name="trip_ticket_number" value="{{ old('trip_ticket_number') }}" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Delivery Receipt Number</label>
+            <input type="text" name="delivery_receipt_number" value="{{ old('delivery_receipt_number') }}" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Purchase Order</label>
+            <select name="purchase_order_id" class="form-select" required>
+                <option value="">Select Purchase Order</option>
+                @foreach($purchaseOrders as $purchaseOrder)
+                    <option value="{{ $purchaseOrder->id }}" {{ old('purchase_order_id') == $purchaseOrder->id ? 'selected' : '' }}>
+                        {{ $purchaseOrder->purchase_order_number }} - {{ \Carbon\Carbon::parse($purchaseOrder->purchase_order_date)->format('F d, Y') }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+
+        <div class="mb-3">
             <label class="form-label">Driver</label>
             <select name="driver_id" class="form-select" required>
                 <option value="">Select driver</option>

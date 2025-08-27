@@ -8,6 +8,7 @@ use App\Http\Controllers\DriverController;
 use App\Http\Controllers\VehicleController;
 use App\Http\Controllers\FuelTripLogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PurchaseOrderController;
 
 Route::redirect('/', '/dashboard');
 
@@ -29,7 +30,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::get('vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
-    Route::middleware('role:admin|staff')->group(function () {
+    Route::middleware('role:accountant')->group(function () {
         Route::get('vehicles/create', [VehicleController::class, 'create'])->name('vehicles.create');
         Route::post('vehicles', [VehicleController::class, 'store'])->name('vehicles.store');
     });
@@ -40,8 +41,15 @@ Route::middleware(['auth'])->group(function () {
         Route::post('drivers', [DriverController::class, 'store'])->name('drivers.store');
     });
 
+    Route::get('purchase-orders', [PurchaseOrderController::class, 'index'])->name('purchase_orders.index');
+    Route::middleware('role:admin|staff')->group(function () {
+        Route::get('purchase-orders/create', [PurchaseOrderController::class, 'create'])->name('purchase_orders.create');
+        Route::post('purchase-orders', [PurchaseOrderController::class, 'store'])->name('purchase_orders.store');
+    });
+
     Route::get('fuel-trip-logs', [FuelTripLogController::class, 'index'])->name('fuel_trip_logs.index');
     Route::get('fuel-trip-logs/export/pdf', [FuelTripLogController::class, 'exportPDF'])->name('fuel_trip_logs.export_pdf');
+    Route::post('fuel-trip-logs/export-by-date', [FuelTripLogController::class, 'exportByDate'])->name('fuel_trip_logs.exportByDate');
     Route::post('fuel-trip-logs/export-selected', [FuelTripLogController::class, 'exportSelectedPDF'])->name('fuel_trip_logs.export_selected');
 
     Route::middleware('role:staff')->group(function () {

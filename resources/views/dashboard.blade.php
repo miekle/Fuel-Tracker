@@ -2,37 +2,49 @@
 
 @section('content')
 <style>
+    body {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef, #dee2e6);
+        background-attachment: fixed;
+    }
     .card {
-        border-radius: 12px;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-        transition: transform 0.2s ease;
+        border-radius: 15px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
     .card:hover {
         transform: translateY(-5px);
+        box-shadow: 0 8px 18px rgba(0,0,0,0.12);
     }
     .card-header {
         font-weight: 700;
-        text-transform: uppercase;
         font-size: 0.9rem;
-        background-color: rgba(0,0,0,0.05);
+        background: rgba(0,0,0,0.03);
         border-bottom: none;
-        border-radius: 12px 12px 0 0;
-        color: #333;
+        border-radius: 15px 15px 0 0;
+        color: #495057;
     }
     .card-body {
-        color: #333;
+        color: #343a40;
     }
     .bg-primary-soft {
-        background-color: #cce5ff;
+        background: linear-gradient(145deg, #d6e9ff, #cce5ff);
         color: #004085;
     }
     .bg-success-soft {
-        background-color: #d4edda;
+        background: linear-gradient(145deg, #d9f2e3, #d4edda);
         color: #155724;
     }
     .bg-warning-soft {
-        background-color: #fff3cd;
+        background: linear-gradient(145deg, #fff7dc, #fff3cd);
         color: #856404;
+    }
+    .btn {
+        border-radius: 50px;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+    .btn i {
+        margin-right: 6px;
     }
     .btn-outline-primary:hover {
         background-color: #004085;
@@ -51,15 +63,27 @@
         color: white;
     }
     .table-striped > tbody > tr:nth-of-type(odd) {
-        background-color: rgba(0,0,0,.03);
+        background-color: rgba(0,0,0,.02);
+    }
+    .table-hover tbody tr:hover {
+        background-color: rgba(0, 123, 255, 0.05);
+    }
+    .badge {
+        border-radius: 50px;
+        padding: 0.45em 0.75em;
+        font-size: 0.85rem;
+    }
+    /* Prevent table headers from being all uppercase */
+    .table thead th {
+        text-transform: none;
     }
 </style>
 
 <div class="container mt-4">
-    <h2 class="mb-4">Dashboard</h2>
+    <h2 class="mb-4 fw-bold">📊 Dashboard</h2>
 
     @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
+        <div class="alert alert-success shadow-sm">{{ session('success') }}</div>
     @endif
 
     <div class="row g-4 mb-5">
@@ -96,54 +120,54 @@
         </div>
     </div>
 
-    <h4 class="mb-3">Quick Links</h4>
+    <h4 class="mb-3 fw-semibold">⚡ Quick Links</h4>
     <div class="row g-3 mb-5">
         @role('admin')
             <div class="col-md-3">
-                <a href="{{ route('vehicles.index') }}" class="btn btn-outline-primary w-100">Manage Vehicles</a>
+                <a href="{{ route('vehicles.index') }}" class="btn btn-outline-primary w-100"><i class="bi bi-truck"></i> Manage Vehicles</a>
             </div>
             <div class="col-md-3">
-                <a href="{{ route('fuel_trip_logs.index') }}" class="btn btn-outline-success w-100">View Fuel Logs</a>
+                <a href="{{ route('fuel_trip_logs.index') }}" class="btn btn-outline-success w-100"><i class="bi bi-fuel-pump"></i> View Fuel Logs</a>
             </div>
             <div class="col-md-3">
-                <a href="{{ route('drivers.index') }}" class="btn btn-outline-dark w-100">Manage Drivers</a>
+                <a href="{{ route('drivers.index') }}" class="btn btn-outline-dark w-100"><i class="bi bi-person-badge"></i> Manage Drivers</a>
             </div>
             <div class="col-md-3">
-                <a href="{{ route('users.index') }}" class="btn btn-outline-warning w-100">Manage Users</a>
+                <a href="{{ route('users.index') }}" class="btn btn-outline-warning w-100"><i class="bi bi-people"></i> Manage Users</a>
             </div>
         @endrole
 
         @role('staff')
             <div class="col-md-3">
-                <a href="{{ route('vehicles.index') }}" class="btn btn-outline-primary w-100">Manage Vehicles</a>
+                <a href="{{ route('vehicles.index') }}" class="btn btn-outline-primary w-100"><i class="bi bi-truck"></i> Manage Vehicles</a>
             </div>
             <div class="col-md-3">
-                <a href="{{ route('fuel_trip_logs.create') }}" class="btn btn-outline-warning w-100">Add Fuel Log</a>
+                <a href="{{ route('fuel_trip_logs.create') }}" class="btn btn-outline-warning w-100"><i class="bi bi-plus-circle"></i> Add Fuel Log</a>
             </div>
             <div class="col-md-3">
-                <a href="{{ route('fuel_trip_logs.index') }}" class="btn btn-outline-success w-100">View Fuel Logs</a>
+                <a href="{{ route('fuel_trip_logs.index') }}" class="btn btn-outline-success w-100"><i class="bi bi-fuel-pump"></i> View Fuel Logs</a>
             </div>
             <div class="col-md-3">
-                <a href="{{ route('drivers.index') }}" class="btn btn-outline-dark w-100">Manage Drivers</a>
+                <a href="{{ route('drivers.index') }}" class="btn btn-outline-dark w-100"><i class="bi bi-person-badge"></i> Manage Drivers</a>
             </div>
         @endrole
 
         @role('accountant')
             <div class="col-md-4">
-                <a href="{{ route('fuel_trip_logs.index') }}" class="btn btn-outline-success w-100">Audit Fuel Logs</a>
+                <a href="{{ route('fuel_trip_logs.index') }}" class="btn btn-outline-success w-100"><i class="bi bi-clipboard-check"></i> Audit Fuel Logs</a>
             </div>
             <div class="col-md-4">
-                <a href="{{ route('vehicles.index') }}" class="btn btn-outline-primary w-100">View Vehicles</a>
+                <a href="{{ route('vehicles.index') }}" class="btn btn-outline-primary w-100"><i class="bi bi-truck"></i> View Vehicles</a>
             </div>
             <div class="col-md-4">
-                <a href="{{ route('drivers.index') }}" class="btn btn-outline-dark w-100">View Drivers</a>
+                <a href="{{ route('drivers.index') }}" class="btn btn-outline-dark w-100"><i class="bi bi-person-badge"></i> View Drivers</a>
             </div>
         @endrole
     </div>
 
-    <h4 class="mb-3">Recent Fuel Trip Logs</h4>
-    <div class="table-responsive">
-        <table class="table table-striped table-hover">
+    <h4 class="mb-3 fw-semibold">🛠 Recent Fuel Trip Logs</h4>
+    <div class="table-responsive shadow-sm rounded">
+        <table class="table table-striped table-hover align-middle">
             <thead class="table-light">
                 <tr>
                     <th>Trip Ticket #</th>
@@ -169,7 +193,7 @@
                             {{ $trip->driver->first_name ?? '' }} {{ $trip->driver->last_name ?? '' }}
                             ({{ $trip->driver->driver_code ?? '' }})
                         </td>
-                        <td>{{ \Carbon\Carbon::parse($trip->time_departed)->format('g:i A') }} to {{ \Carbon\Carbon::parse($trip->time_returned)->format('g:i A') }}</td>
+                        <td>{{ \Carbon\Carbon::parse($trip->time_departed)->format('g:i A') }} – {{ \Carbon\Carbon::parse($trip->time_returned)->format('g:i A') }}</td>
                         <td>{{ $trip->place_visited }}</td>
                         <td>{{ ucfirst($trip->fuel_type) }} {{ $trip->liters }}L / ₱{{ number_format($trip->amount, 2) }}</td>
                         <td>
@@ -187,4 +211,7 @@
         </table>
     </div>
 </div>
+
+<!-- Bootstrap Icons -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
 @endsection

@@ -1,55 +1,148 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
-    <h2 class="mb-4">Vehicles</h2>
+<style>
+    body {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef, #dee2e6);
+        min-height: 100vh;
+        background-attachment: fixed;
+    }
+    .page-title {
+        font-weight: 700;
+        font-size: 1.6rem;
+        color: #333;
+    }
+    .card {
+        border-radius: 14px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        border: none;
+        background: #fff;
+    }
+    .btn {
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.12);
+    }
+    .search-wrapper {
+        position: relative;
+        width: 100%;
+        max-width: 320px;
+    }
+    .search-wrapper input {
+        padding-left: 2.2rem;
+        border-radius: 8px;
+    }
+    .search-wrapper i {
+        position: absolute;
+        top: 50%;
+        left: 12px;
+        transform: translateY(-50%);
+        color: #6c757d;
+    }
+    .table {
+        border-radius: 12px;
+        overflow: hidden;
+        background: #fff;
+    }
+    .table thead {
+        background: #f1f3f5;
+        font-weight: 600;
+        text-transform: none; /* keep names as written */
+        font-size: 0.85rem;
+    }
+    .table-hover tbody tr:hover {
+        background-color: rgba(13,110,253,0.06);
+        transition: background 0.2s ease;
+    }
+    .badge {
+        border-radius: 20px;
+        font-size: 0.75rem;
+        padding: 0.4em 0.7em;
+    }
+    .alert {
+        border-radius: 10px;
+        box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    }
+</style>
 
+<div class="container">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="page-title">🚘 Vehicles</h2>
+        @role('accountant')
+        <a href="{{ route('vehicles.create') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Add Vehicle
+        </a>
+        @endrole
+    </div>
+
+    <!-- Success Alert -->
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <strong>Success!</strong> {{ session('success') }}
+            <strong>✅ Success!</strong> {{ session('success') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     @endif
 
-    @role('admin|staff')
-    <a href="{{ route('vehicles.create') }}" class="btn btn-primary mb-3">Add Vehicle</a>
-    @endrole
-
-    <div class="mb-3">
-        <input type="text" id="search-input" class="form-control" placeholder="Search by any column...">
+    <!-- Search Card -->
+    <div class="card mb-4">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="search-wrapper">
+                <i class="bi bi-search"></i>
+                <input type="text" name="search" id="search-input" class="form-control" placeholder="Search vehicles...">
+            </div>
+        </div>
     </div>
 
-    <table class="table table-striped table-hover" id="vehicles-table">
-        <thead class="table-light">
-            <tr>
-                <th>Vehicle Code</th>
-                <th>Brand</th>
-                <th>Model</th>
-                <th>Plate Number</th>
-                <th>OR/CR</th>
-                <th>Department</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach($vehicles as $vehicle)
-            <tr>
-                <td>{{ $vehicle->vehicle_code }}</td>
-                <td>{{ $vehicle->brand }}</td>
-                <td>{{ $vehicle->model }}</td>
-                <td>{{ $vehicle->plate_number }}</td>
-                <td>{{ $vehicle->orcr }}</td>
-                <td>
-                    @if($vehicle->department)
-                        {{ $vehicle->department->department_code }} - {{ $vehicle->department->name }}
-                    @else
-                        <span class="text-danger">No Department</span>
-                    @endif
-                </td>
-            </tr>
-            @endforeach
-        </tbody>
-    </table>
+    <!-- Vehicles Table -->
+    <div class="table-responsive shadow-sm">
+        <table class="table table-hover align-middle" id="vehicles-table">
+            <thead>
+                <tr>
+                    <th>Vehicle Code</th>
+                    <th>Brand</th>
+                    <th>Model</th>
+                    <th>Plate Number</th>
+                    <th>OR/CR</th>
+                    <th>Department</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($vehicles as $vehicle)
+                <tr>
+                    <td class="fw-semibold">{{ $vehicle->vehicle_code }}</td>
+                    <td>{{ $vehicle->brand }}</td>
+                    <td>{{ $vehicle->model }}</td>
+                    <td><span class="badge bg-secondary">{{ $vehicle->plate_number }}</span></td>
+                    <td>{{ $vehicle->orcr }}</td>
+                    <td>
+                        @if($vehicle->department)
+                            <span class="fw-semibold">{{ $vehicle->department->department_code }}</span> 
+                            - {{ $vehicle->department->name }}
+                        @else
+                            <span class="text-danger">no department</span>
+                        @endif
+                    </td>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">
+                        <i class="bi bi-truck-flatbed fs-3 d-block mb-2"></i>
+                        no vehicles found.
+                    </td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </div>
+
+<!-- Bootstrap Icons -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
