@@ -88,31 +88,31 @@
     @endif
 
     <div class="card mb-4">
-        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center export-forms">
             <div class="search-wrapper">
                 <i class="bi bi-search"></i>
                 <input type="text" name="search" id="search-input" class="form-control" placeholder="Search logs...">
             </div>
 
-            <div class="d-flex gap-2">
-                <form id="export-date-form" action="{{ route('fuel_trip_logs.exportByDate') }}" method="POST" class="d-flex gap-2 flex-wrap align-items-center">
-                    @csrf
-                    <input type="date" name="start_date" class="form-control" required>
-                    <input type="date" name="end_date" class="form-control" required>
-                    <button type="submit" class="btn btn-warning">
-                        <i class="bi bi-calendar-range"></i> Export by Date
-                    </button>
-                </form>
-                <form id="export-form" action="{{ route('fuel_trip_logs.export_selected') }}" method="POST">
-                    @csrf
-                    <button type="submit" class="btn btn-danger">
-                        <i class="bi bi-file-earmark-pdf"></i> Export Selected
-                    </button>
-                </form>
-                <a href="{{ route('fuel_trip_logs.export_pdf') }}" class="btn btn-secondary">
-                    <i class="bi bi-download"></i> Export All
-                </a>
-            </div>
+            <!-- Export Forms -->
+            <form id="export-date-form" action="{{ route('fuel_trip_logs.exportByDate') }}" method="POST" class="d-flex gap-2 align-items-center flex-wrap">
+                @csrf
+                <input type="date" name="start_date" class="form-control" required>
+                <input type="date" name="end_date" class="form-control" required>
+                <button type="submit" class="btn btn-warning">
+                    <i class="bi bi-calendar-range"></i> Export by Date
+                </button>
+            </form>
+
+            <form id="export-form" action="{{ route('fuel_trip_logs.export_selected') }}" method="POST">
+                @csrf
+                <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-file-earmark-pdf"></i> Export Selected
+                </button>
+            </form>
+            <a href="{{ route('fuel_trip_logs.export_pdf') }}" class="btn btn-secondary">
+                <i class="bi bi-download"></i> Export All
+            </a>
         </div>
     </div>
 

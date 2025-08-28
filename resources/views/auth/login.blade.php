@@ -15,7 +15,6 @@
             position: relative;
         }
 
-        /* Dark overlay on background for readability */
         body::before {
             content: '';
             position: absolute;
@@ -33,20 +32,18 @@
             border-radius: 20px;
             overflow: hidden;
             box-shadow: 0 8px 25px rgba(0,0,0,0.25);
-            background: #fff;
         }
 
         .login-left {
             flex: 1;
-            background: rgba(255, 255, 255, 0.2); /* light, see-through white */
-            backdrop-filter: blur(12px);          /* frosted blur */
-            -webkit-backdrop-filter: blur(12px);  /* Safari support */
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             position: relative;
-            color: white;
             text-align: center;
         }
 
@@ -54,18 +51,17 @@
             content: '';
             position: absolute;
             inset: 0;
-            background: rgba(0,0,0,0.5);
+            background: rgba(0,0,0,0.3);
         }
 
         .login-left-content {
             position: relative;
-            text-align: center;
-            color: #fff;
             z-index: 1;
+            color: #fff;
         }
 
         .login-left-content img {
-            width: 150px;
+            width: 140px;
             margin-bottom: 1rem;
         }
 
@@ -77,6 +73,7 @@
 
         .login-right {
             flex: 1;
+            background: #fff;
             padding: 3rem 2rem;
             display: flex;
             flex-direction: column;
@@ -124,7 +121,6 @@
 </head>
 <body>
     <div class="login-container">
-        <!-- Left side with logo and title -->
         <div class="login-left">
             <div class="login-left-content">
                 <img src="{{ asset('images/logo.png') }}" alt="Logo">
@@ -132,7 +128,6 @@
             </div>
         </div>
 
-        <!-- Right side with login form -->
         <div class="login-right">
             <h2>Login</h2>
 
