@@ -9,8 +9,16 @@ class Department extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['department_code', 'name'];
+    protected $fillable = [
+        'department_code',
+        'name',
+        'department_head_name',
+        'admin_name',
+    ];
 
+    /**
+     * Generate unique department code from name
+     */
     public static function generateDepartmentCode($name)
     {
         $baseCode = strtoupper(collect(explode(' ', $name))
@@ -23,12 +31,14 @@ class Department extends Model
             $code = $baseCode . $i;
             $i++;
         }
+
         return $code;
     }
 
+    // Relations
     public function users()
     {
-        return $this->hasMany(User::class, 'assigned_department');
+        return $this->hasMany(User::class, 'assigned_department_id');
     }
 
     public function drivers()

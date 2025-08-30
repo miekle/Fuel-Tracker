@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\Models\Role;
 use App\Models\Department;
 
@@ -30,12 +29,20 @@ class UserController extends Controller
             'last_name' => 'required',
             'email' => 'required|email|unique:users',
             'password' => 'required|confirmed',
-            'role' => 'required|in:admin,accountant,staff',
+            'role' => 'required|in:admin,accountant,staff,motorpool',
             'assigned_department_id' => 'nullable|exists:departments,id',
         ]);
 
+        // Staff must have a department
         if ($data['role'] === 'staff' && empty($data['assigned_department_id'])) {
-            return back()->withErrors(['assigned_department_id' => 'Department is required for staff users.'])->withInput();
+            return back()->withErrors([
+                'assigned_department_id' => 'Department is required for staff users.'
+            ])->withInput();
+        }
+
+        // Motorpool doesn’t need department
+        if ($data['role'] === 'motorpool') {
+            $data['assigned_department_id'] = null;
         }
 
         $user = User::create([
@@ -44,11 +51,11 @@ class UserController extends Controller
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
             'role' => $data['role'],
-            'assigned_department_id' => $data['assigned_department_id'] ?? null
+            'assigned_department_id' => $data['assigned_department_id'] ?? null,
         ]);
 
         $user->assignRole($data['role']);
 
-        return redirect()->route('users.index');
+        return redirect()->route('users.index')->with('success', 'User created successfully.');
     }
 }

@@ -14,7 +14,16 @@ class Vehicle extends Model
         'brand',
         'model',
         'plate_number',
-        'orcr',
+        'or_number',
+        'or_date',
+        'cr_date',
+        'serial_number',
+        'chassis_number',
+        'engine_number',
+        'insurance_policy_number',
+        'insurance_date',
+        'fuel_type',
+        'vehicle_type',
         'department_id',
     ];
 

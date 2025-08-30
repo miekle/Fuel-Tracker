@@ -51,7 +51,7 @@
     .table thead {
         background: #f1f3f5;
         font-weight: 600;
-        text-transform: none; /* keep names as written */
+        text-transform: none;
         font-size: 0.85rem;
     }
     .table-hover tbody tr:hover {
@@ -70,9 +70,8 @@
 </style>
 
 <div class="container">
-    <!-- Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="page-title">🚘 Vehicles</h2>
+        <h2 class="page-title">Vehicles</h2>
         @role('accountant')
         <a href="{{ route('vehicles.create') }}" class="btn btn-primary">
             <i class="bi bi-plus-lg"></i> Add Vehicle
@@ -80,7 +79,6 @@
         @endrole
     </div>
 
-    <!-- Success Alert -->
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             <strong>✅ Success!</strong> {{ session('success') }}
@@ -88,7 +86,6 @@
         </div>
     @endif
 
-    <!-- Search Card -->
     <div class="card mb-4">
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div class="search-wrapper">
@@ -98,7 +95,6 @@
         </div>
     </div>
 
-    <!-- Vehicles Table -->
     <div class="table-responsive shadow-sm">
         <table class="table table-hover align-middle" id="vehicles-table">
             <thead>
@@ -107,7 +103,16 @@
                     <th>Brand</th>
                     <th>Model</th>
                     <th>Plate Number</th>
-                    <th>OR/CR</th>
+                    <th>OR Number</th>
+                    <th>OR Date</th>
+                    <th>CR Date</th>
+                    <th>Serial #</th>
+                    <th>Chassis #</th>
+                    <th>Engine #</th>
+                    <th>Insurance Policy</th>
+                    <th>Insurance Date</th>
+                    <th>Fuel Type</th>
+                    <th>Vehicle Type</th>
                     <th>Department</th>
                 </tr>
             </thead>
@@ -118,21 +123,30 @@
                     <td>{{ $vehicle->brand }}</td>
                     <td>{{ $vehicle->model }}</td>
                     <td><span class="badge bg-secondary">{{ $vehicle->plate_number }}</span></td>
-                    <td>{{ $vehicle->orcr }}</td>
+                    <td>{{ $vehicle->or_number }}</td>
+                    <td>{{ $vehicle->or_date ? date('M d, Y', strtotime($vehicle->or_date)) : '-' }}</td>
+                    <td>{{ $vehicle->cr_date ? date('M d, Y', strtotime($vehicle->cr_date)) : '-' }}</td>
+                    <td>{{ $vehicle->serial_number }}</td>
+                    <td>{{ $vehicle->chassis_number }}</td>
+                    <td>{{ $vehicle->engine_number }}</td>
+                    <td>{{ $vehicle->insurance_policy_number }}</td>
+                    <td>{{ $vehicle->insurance_date ? date('M d, Y', strtotime($vehicle->insurance_date)) : '-' }}</td>
+                    <td>{{ $vehicle->fuel_type }}</td>
+                    <td>{{ $vehicle->vehicle_type }}</td>
                     <td>
                         @if($vehicle->department)
                             <span class="fw-semibold">{{ $vehicle->department->department_code }}</span> 
                             - {{ $vehicle->department->name }}
                         @else
-                            <span class="text-danger">no department</span>
+                            <span class="text-danger">No Department</span>
                         @endif
                     </td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="6" class="text-center py-4 text-muted">
+                    <td colspan="15" class="text-center py-4 text-muted">
                         <i class="bi bi-truck-flatbed fs-3 d-block mb-2"></i>
-                        no vehicles found.
+                        No vehicles found.
                     </td>
                 </tr>
                 @endforelse
@@ -141,7 +155,6 @@
     </div>
 </div>
 
-<!-- Bootstrap Icons -->
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
 
 <script>

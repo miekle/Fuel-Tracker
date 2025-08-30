@@ -12,15 +12,13 @@ return new class extends Migration {
             $table->string('last_name');
             $table->string('email')->unique();
             $table->string('password');
-            $table->enum('role', ['admin', 'staff', 'accountant']);
-            $table->unsignedBigInteger('assigned_department_id')->nullable();
-            $table->foreign('assigned_department_id')->references('id')->on('departments')->onDelete('set null');
+            $table->enum('role', ['admin', 'staff', 'accountant', 'motorpool']);
+            $table->unsignedBigInteger('assigned_department_id')->nullable(); // FK added later
             $table->timestamps();
         });
     }
 
-    public function down(): void
-    {
+    public function down(): void {
         Schema::dropIfExists('users');
     }
 };

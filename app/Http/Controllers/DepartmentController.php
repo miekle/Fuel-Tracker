@@ -7,12 +7,11 @@ use Illuminate\Http\Request;
 
 class DepartmentController extends Controller
 {
-public function index()
+    public function index()
     {
         $departments = Department::latest()->get();
         return view('departments.index', compact('departments'));
     }
-
 
     public function create()
     {
@@ -21,14 +20,49 @@ public function index()
 
     public function store(Request $request)
     {
-        $request->validate(['name' => 'required|string']);
+        $request->validate([
+            'name' => 'required|string',
+            'department_head_name' => 'nullable|string',
+            'admin_name' => 'nullable|string',
+        ]);
+
         $code = Department::generateDepartmentCode($request->name);
 
         Department::create([
             'name' => $request->name,
-            'department_code' => $code
+            'department_code' => $code,
+            'department_head_name' => $request->department_head_name ?: null,
+            'admin_name' => $request->admin_name ?: null,
         ]);
 
-        return redirect()->route('departments.index');
+        return redirect()->route('departments.index')->with('success', 'Department created successfully.');
+    }
+
+    public function edit(Department $department)
+    {
+        return view('departments.edit', compact('department'));
+    }
+
+    public function update(Request $request, Department $department)
+    {
+        $request->validate([
+            'name' => 'required|string',
+            'department_head_name' => 'nullable|string',
+            'admin_name' => 'nullable|string',
+        ]);
+
+        $department->update([
+            'name' => $request->name,
+            'department_head_name' => $request->department_head_name ?: null,
+            'admin_name' => $request->admin_name ?: null,
+        ]);
+
+        return redirect()->route('departments.index')->with('success', 'Department updated successfully.');
+    }
+
+    public function destroy(Department $department)
+    {
+        $department->delete();
+        return redirect()->route('departments.index')->with('success', 'Department deleted successfully.');
     }
 }

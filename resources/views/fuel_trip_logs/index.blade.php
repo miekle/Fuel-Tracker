@@ -51,7 +51,6 @@
     .table thead {
         background: #f1f3f5;
         font-weight: 600;
-        text-transform: none; /* keep names as written */
         font-size: 0.85rem;
     }
     .table-hover tbody tr:hover {
@@ -67,11 +66,16 @@
         border-radius: 10px;
         box-shadow: 0 3px 8px rgba(0,0,0,0.1);
     }
+    .export-buttons {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
 </style>
 
 <div class="container">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="page-title">⛽ Fuel Trip Logs</h2>
+        <h2 class="page-title">Fuel Trip Logs</h2>
 
         @role('staff')
         <a href="{{ route('fuel_trip_logs.create') }}" class="btn btn-primary">
@@ -88,34 +92,37 @@
     @endif
 
     <div class="card mb-4">
-        <div class="card-body d-flex flex-wrap justify-content-between align-items-center export-forms">
-            <div class="search-wrapper">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
+            <!-- Search -->
+            <div class="search-wrapper mb-2 mb-md-0">
                 <i class="bi bi-search"></i>
                 <input type="text" name="search" id="search-input" class="form-control" placeholder="Search logs...">
             </div>
 
-            <!-- Export Forms -->
-            <form id="export-date-form" action="{{ route('fuel_trip_logs.exportByDate') }}" method="POST" class="d-flex gap-2 align-items-center flex-wrap">
-                @csrf
-                <input type="date" name="start_date" class="form-control" required>
-                <input type="date" name="end_date" class="form-control" required>
-                <button type="submit" class="btn btn-warning">
+            <!-- Export Buttons -->
+            <div class="export-buttons">
+                <!-- Export by Date (modal trigger) -->
+                <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#exportDateModal">
                     <i class="bi bi-calendar-range"></i> Export by Date
                 </button>
-            </form>
 
-            <form id="export-form" action="{{ route('fuel_trip_logs.export_selected') }}" method="POST">
-                @csrf
-                <button type="submit" class="btn btn-danger">
-                    <i class="bi bi-file-earmark-pdf"></i> Export Selected
-                </button>
-            </form>
-            <a href="{{ route('fuel_trip_logs.export_pdf') }}" class="btn btn-secondary">
-                <i class="bi bi-download"></i> Export All
-            </a>
+                <!-- Export Selected -->
+                <form id="export-form" action="{{ route('fuel_trip_logs.export_selected') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-file-earmark-pdf"></i> Export Selected
+                    </button>
+                </form>
+
+                <!-- Export All -->
+                <a href="{{ route('fuel_trip_logs.export_pdf') }}" class="btn btn-secondary">
+                    <i class="bi bi-download"></i> Export All
+                </a>
+            </div>
         </div>
     </div>
 
+    <!-- Logs Table -->
     <div class="table-responsive shadow-sm">
         <table class="table table-hover align-middle" id="logs-table">
             <thead>
@@ -160,7 +167,13 @@
                             {{ ucfirst($log->status) }}
                         </span>
                     </td>
-                    <td>{{ $log->remarks ?? '-' }}</td>
+                    <td class="text-center">
+                        @if($log->remarks)
+                            <i class="bi bi-journals" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ $log->remarks }}"></i>
+                        @else
+                            N/A
+                        @endif
+                    </td>
 
                     @role('staff')
                     <td>
@@ -188,6 +201,27 @@
     </div>
 </div>
 
+<div class="modal fade" id="exportDateModal" tabindex="-1" aria-labelledby="exportDateModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <form id="export-date-form" action="{{ route('fuel_trip_logs.exportByDate') }}" method="POST" class="modal-content">
+        @csrf
+        <div class="modal-header">
+            <h5 class="modal-title" id="exportDateModalLabel">Export Logs by Date Range</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body d-flex flex-column gap-3">
+            <input type="date" name="start_date" class="form-control" required>
+            <input type="date" name="end_date" class="form-control" required>
+        </div>
+        <div class="modal-footer">
+            <button type="submit" class="btn btn-warning">
+                <i class="bi bi-calendar-range"></i> Export
+            </button>
+        </div>
+    </form>
+  </div>
+</div>
+
 <!-- Bootstrap Icons -->
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
 
@@ -197,6 +231,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const rows = document.querySelectorAll('#logs-table tbody tr');
     const selectAll = document.getElementById('select-all');
 
+    // Search filter
     input.addEventListener('input', function () {
         const query = this.value.toLowerCase();
         rows.forEach(row => {
@@ -205,9 +240,16 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // Select all checkboxes
     selectAll.addEventListener('change', function () {
         const checkboxes = document.querySelectorAll('input[name="log_ids[]"]');
         checkboxes.forEach(cb => cb.checked = this.checked);
+    });
+
+    // Enable Bootstrap tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.forEach(function (tooltipTriggerEl) {
+        new bootstrap.Tooltip(tooltipTriggerEl);
     });
 });
 </script>

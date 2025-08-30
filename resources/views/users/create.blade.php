@@ -41,10 +41,11 @@
                 <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>Admin</option>
                 <option value="accountant" {{ old('role') == 'accountant' ? 'selected' : '' }}>Accountant</option>
                 <option value="staff" {{ old('role') == 'staff' ? 'selected' : '' }}>Staff</option>
+                <option value="motorpool" {{ old('role') == 'motorpool' ? 'selected' : '' }}>Motorpool</option>
             </select>
         </div>
 
-        <div class="mb-4">
+        <div class="mb-4" id="department-container">
             <label for="assigned_department_id" class="form-label">Assigned Department (for Staff)</label>
             <select id="assigned_department_id" name="assigned_department_id" class="form-select">
                 <option value="">— None —</option>
@@ -64,16 +65,27 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const roleSelect = document.getElementById('role');
+        const deptContainer = document.getElementById('department-container');
         const deptSelect = document.getElementById('assigned_department_id');
         const form = document.getElementById('userForm');
         const password = document.getElementById('password');
         const confirmPassword = document.getElementById('password_confirmation');
 
         function toggleDeptRequired() {
-            if (roleSelect.value === 'staff') {
+            if (roleSelect.value === 'staff') { 
+                // ✅ only staff requires department
+                deptContainer.style.display = 'block';
                 deptSelect.setAttribute('required', 'required');
             } else {
+                deptContainer.style.display = 'block'; // keep visible for Admin/Accountant
+                deptSelect.removeAttribute('required'); // not required
+            }
+
+            if (roleSelect.value === 'motorpool') {
+                // hide completely for motorpool
+                deptContainer.style.display = 'none';
                 deptSelect.removeAttribute('required');
+                deptSelect.value = '';
             }
         }
 

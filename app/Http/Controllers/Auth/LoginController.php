@@ -26,6 +26,8 @@ class LoginController extends Controller
                 return redirect()->route('dashboard');
             } elseif (Auth::user()->hasRole('staff')) {
                 return redirect()->route('dashboard');
+            } elseif (Auth::user()->hasRole('motorpool')) {
+                return redirect()->route('motorpool_repairs.index');
             }
 
             return redirect()->intended('/');

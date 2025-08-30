@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Vehicle;
 use App\Models\Department;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class VehicleController extends Controller
 {
@@ -23,28 +22,46 @@ class VehicleController extends Controller
 
     public function store(Request $request)
     {
-        $user = Auth::user();
-
         $request->validate([
-            'brand' => 'required|string',
-            'model' => 'required|string',
-            'plate_number' => 'required|string|unique:vehicles,plate_number',
-            'orcr' => 'required|string',
+            'brand'                   => 'required|string|max:100',
+            'model'                   => 'required|string|max:100',
+            'plate_number'            => 'required|string|unique:vehicles,plate_number',
+            'or_number'               => 'required|string|max:50',
+            'or_date'                 => 'required|date',
+            'cr_date'                 => 'nullable|date',
+            'serial_number'           => 'required|string|max:100',
+            'chassis_number'          => 'required|string|max:100',
+            'engine_number'           => 'required|string|max:100',
+            'insurance_policy_number' => 'required|string|max:100',
+            'insurance_date'          => 'required|date',
+            'fuel_type'               => 'required|string',
+            'vehicle_type'            => 'required|string|max:100',
+            'department_id'           => 'nullable|exists:departments,id',
         ]);
 
+        // Generate vehicle code
         $code = Vehicle::generateVehicleCode($request->brand, $request->model);
 
-        $departmentId = $user->hasRole('admin') ? $request->department_id : $user->assigned_department_id;
-
         Vehicle::create([
-            'brand' => $request->brand,
-            'model' => $request->model,
-            'vehicle_code' => $code,
-            'plate_number' => $request->plate_number,
-            'orcr' => $request->orcr,
-            'department_id' => $departmentId,
+            'vehicle_code'            => $code,
+            'brand'                   => $request->brand,
+            'model'                   => $request->model,
+            'plate_number'            => $request->plate_number,
+            'or_number'               => $request->or_number,
+            'or_date'                 => $request->or_date,
+            'cr_date'                 => $request->cr_date,
+            'serial_number'           => $request->serial_number,
+            'chassis_number'          => $request->chassis_number,
+            'engine_number'           => $request->engine_number,
+            'insurance_policy_number' => $request->insurance_policy_number,
+            'insurance_date'          => $request->insurance_date,
+            'fuel_type'               => $request->fuel_type,
+            'vehicle_type'            => $request->vehicle_type,
+            'department_id'           => $request->department_id, // can be null
         ]);
 
-        return redirect()->route('vehicles.index')->with('success', 'Vehicle added successfully.');
+        return redirect()
+            ->route('vehicles.index')
+            ->with('success', 'Vehicle added successfully.');
     }
 }
