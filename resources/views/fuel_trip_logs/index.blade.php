@@ -92,30 +92,34 @@
     @endif
 
     <div class="card mb-4">
-        <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
-            <!-- Search -->
-            <div class="search-wrapper mb-2 mb-md-0">
-                <i class="bi bi-search"></i>
-                <input type="text" name="search" id="search-input" class="form-control" placeholder="Search logs...">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <!-- Enhanced Status Filter -->
+                <div class="btn-group filter-toggle" role="group" aria-label="Status filter">
+                    <a href="{{ route('fuel_trip_logs.index', ['status' => 'pending']) }}"
+                       class="btn btn-sm {{ ($status ?? 'pending') === 'pending' ? 'btn-primary' : 'btn-outline-primary' }}">
+                        <i class="bi bi-hourglass-split"></i> Pending 
+                        <span class="badge bg-light text-primary ms-1">{{ $pendingCount ?? 0 }}</span>
+                    </a>
+                    <a href="{{ route('fuel_trip_logs.index', ['status' => 'confirmed']) }}"
+                       class="btn btn-sm {{ ($status ?? 'pending') === 'confirmed' ? 'btn-success' : 'btn-outline-success' }}">
+                        <i class="bi bi-check-circle"></i> Confirmed 
+                        <span class="badge bg-light text-success ms-1">{{ $confirmedCount ?? 0 }}</span>
+                    </a>
+                </div>
+
+                <div class="search-wrapper">
+                    <i class="bi bi-search"></i>
+                    <input type="text" name="search" id="search-input" class="form-control" placeholder="Search logs...">
+                </div>
             </div>
 
-            <!-- Export Buttons -->
             <div class="export-buttons">
-                <!-- Export by Date (modal trigger) -->
                 <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#exportDateModal">
                     <i class="bi bi-calendar-range"></i> Export by Date
                 </button>
 
-                <!-- Export Selected -->
-                <form id="export-form" action="{{ route('fuel_trip_logs.export_selected') }}" method="POST">
-                    @csrf
-                    <button type="submit" class="btn btn-danger">
-                        <i class="bi bi-file-earmark-pdf"></i> Export Selected
-                    </button>
-                </form>
-
-                <!-- Export All -->
-                <a href="{{ route('fuel_trip_logs.export_pdf') }}" class="btn btn-secondary">
+                <a href="{{ route('fuel_trip_logs.export_pdf', ['status' => request('status', 'pending')]) }}" class="btn btn-secondary">
                     <i class="bi bi-download"></i> Export All
                 </a>
             </div>
@@ -127,7 +131,6 @@
         <table class="table table-hover align-middle" id="logs-table">
             <thead>
                 <tr>
-                    <th><input type="checkbox" id="select-all"></th>
                     <th>Trip Ticket #</th>
                     <th>Delivery Receipt #</th>
                     <th>Purchase Order</th>
@@ -136,18 +139,21 @@
                     <th>Driver</th>
                     <th>Department</th>
                     <th>Time Used</th>
+                    <th>Odometer (Start → End)</th>
+                    <th>Distance</th>
                     <th>Route/Destination</th>
                     <th>Fuel Used</th>
                     <th>Recorded By</th>
                     <th>Status</th>
-                    <th>Remarks</th>
-                    @role('staff|accountant')<th>Action</th>@endrole
+                    @if(($status ?? 'pending') !== 'confirmed')
+                        <th>Remarks</th>
+                        @role('staff|accountant')<th>Action</th>@endrole
+                    @endif
                 </tr>
             </thead>
             <tbody>
                 @foreach($logs as $log)
                 <tr>
-                    <td><input type="checkbox" name="log_ids[]" value="{{ $log->id }}"></td>
                     <td>{{ $log->trip_ticket_number ?? 'N/A' }}</td>
                     <td>{{ $log->delivery_receipt_number ?? 'N/A' }}</td>
                     <td>{{ $log->purchaseOrder->purchase_order_number ?? 'N/A' }}</td>
@@ -156,6 +162,20 @@
                     <td>{{ $log->driver->name }} ({{ $log->driver->driver_code }})</td>
                     <td>{{ $log->department->department_code ?? 'N/A' }}</td>
                     <td>{{ \Carbon\Carbon::parse($log->time_departed)->format('g:i A') }} – {{ \Carbon\Carbon::parse($log->time_returned)->format('g:i A') }}</td>
+                    <td>
+                        @if(!is_null($log->start_odometer) && !is_null($log->end_odometer))
+                            {{ number_format($log->start_odometer) }} → {{ number_format($log->end_odometer) }}
+                        @else
+                            N/A
+                        @endif
+                    </td>
+                    <td>
+                        @if(!is_null($log->start_odometer) && !is_null($log->end_odometer))
+                            {{ number_format(max(0, $log->end_odometer - $log->start_odometer)) }} km
+                        @else
+                            N/A
+                        @endif
+                    </td>
                     <td>{{ $log->place_visited }}</td>
                     <td>{{ ucfirst($log->fuel_type) }} {{ number_format($log->liters, 2) }}L / ₱{{ number_format($log->amount, 2) }}</td>
                     <td>{{ $log->recorder->first_name }} {{ $log->recorder->last_name }} - {{ $log->recorder->department->department_code ?? 'N/A' }}</td>
@@ -167,43 +187,86 @@
                             {{ ucfirst($log->status) }}
                         </span>
                     </td>
-                    <td class="text-center">
-                        @if($log->remarks)
-                            <i class="bi bi-journals" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ $log->remarks }}"></i>
-                        @else
-                            N/A
-                        @endif
-                    </td>
 
-                    @role('staff')
-                    <td>
-                        @if($log->status === 'pending' && $log->recorded_by === Auth::id())
-                            <a href="{{ route('fuel_trip_logs.edit', $log->id) }}" class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-pencil"></i> Edit
-                            </a>
-                        @endif
-                    </td>
-                    @endrole
+                    @if(($status ?? 'pending') !== 'confirmed')
+                        <td class="text-center">
+                            @if($log->remarks)
+                                <i class="bi bi-journals" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ $log->remarks }}"></i>
+                            @else
+                                N/A
+                            @endif
+                        </td>
 
-                    @role('accountant')
-                    <td>
-                        @if($log->status === 'pending')
-                            <a href="{{ route('fuel_trip_logs.edit_status', $log->id) }}" class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-pencil-square"></i> Edit Status
-                            </a>
-                        @endif
-                    </td>
-                    @endrole
+                        @role('staff')
+                        <td>
+                            @if($log->status === 'pending' && $log->recorded_by === Auth::id())
+                                <a href="{{ route('fuel_trip_logs.edit', $log->id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil"></i> Edit
+                                </a>
+                            @endif
+                        </td>
+                        @endrole
+
+                        @role('accountant')
+                        <td>
+                            @if($log->status === 'pending')
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#updateStatusModal-{{ $log->id }}">
+                                    <i class="bi bi-pencil-square"></i> Update
+                                </button>
+                            @endif
+                        </td>
+                        @endrole
+                    @endif
                 </tr>
+
+                <!-- Accountant Update Modal -->
+                @role('accountant')
+                @if($log->status === 'pending')
+                <div class="modal fade" id="updateStatusModal-{{ $log->id }}" tabindex="-1"
+                     aria-labelledby="updateStatusModalLabel-{{ $log->id }}" aria-hidden="true">
+                  <div class="modal-dialog">
+                    <div class="modal-content">
+                        <form action="{{ route('fuel_trip_logs.updateStatus', $log->id) }}" method="POST">
+                            @csrf
+                            @method('PUT')
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="updateStatusModalLabel-{{ $log->id }}">
+                                    Update Status - Trip #{{ $log->trip_ticket_number }}
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body d-flex flex-column gap-3">
+                                <select name="status" class="form-select" required>
+                                    <option value="pending" {{ $log->status === 'pending' ? 'selected' : '' }}>Pending</option>
+                                    <option value="confirmed" {{ $log->status === 'confirmed' ? 'selected' : '' }}>Confirmed</option>
+                                    <option value="cancelled" {{ $log->status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                                </select>
+                                <input type="text" name="remarks" class="form-control" placeholder="Remarks" value="{{ $log->remarks }}">
+                            </div>
+                            <div class="modal-footer">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check2-circle"></i> Save Changes
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                  </div>
+                </div>
+                @endif
+                @endrole
+
                 @endforeach
             </tbody>
         </table>
     </div>
 </div>
 
+<!-- Export Date Modal -->
 <div class="modal fade" id="exportDateModal" tabindex="-1" aria-labelledby="exportDateModalLabel" aria-hidden="true">
   <div class="modal-dialog">
-    <form id="export-date-form" action="{{ route('fuel_trip_logs.exportByDate') }}" method="POST" class="modal-content">
+    <form id="export-date-form" action="{{ route('fuel_trip_logs.exportByDate', ['status' => request('status', 'pending')]) }}" method="POST" class="modal-content">
         @csrf
         <div class="modal-header">
             <h5 class="modal-title" id="exportDateModalLabel">Export Logs by Date Range</h5>
@@ -229,7 +292,6 @@
 document.addEventListener('DOMContentLoaded', function () {
     const input = document.getElementById('search-input');
     const rows = document.querySelectorAll('#logs-table tbody tr');
-    const selectAll = document.getElementById('select-all');
 
     // Search filter
     input.addEventListener('input', function () {
@@ -238,12 +300,6 @@ document.addEventListener('DOMContentLoaded', function () {
             const text = row.innerText.toLowerCase();
             row.style.display = text.includes(query) ? '' : 'none';
         });
-    });
-
-    // Select all checkboxes
-    selectAll.addEventListener('change', function () {
-        const checkboxes = document.querySelectorAll('input[name="log_ids[]"]');
-        checkboxes.forEach(cb => cb.checked = this.checked);
     });
 
     // Enable Bootstrap tooltips

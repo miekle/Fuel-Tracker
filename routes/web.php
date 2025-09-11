@@ -70,7 +70,6 @@ Route::middleware(['auth'])->group(function () {
     });
 
     Route::middleware('role:accountant')->group(function () {
-        Route::get('fuel-trip-logs/{log}/edit-status', [FuelTripLogController::class, 'editStatus'])->name('fuel_trip_logs.edit_status');
         Route::put('fuel-trip-logs/{log}/edit-status', [FuelTripLogController::class, 'updateStatus'])->name('fuel_trip_logs.updateStatus');
     });
 

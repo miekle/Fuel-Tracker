@@ -39,6 +39,19 @@
             </div>
         @elseif(Auth::user()->hasRole('staff') && $log->status == 'pending')
             <div class="mb-3">
+                <label class="form-label">Purchase Order</label>
+                <select name="purchase_order_id" class="form-select" required>
+                    @foreach($purchaseOrders as $purchaseOrder)
+                        <option value="{{ $purchaseOrder->id }}" {{ $log->purchase_order_id == $purchaseOrder->id ? 'selected' : '' }}>
+                            {{ $purchaseOrder->purchase_order_number }}
+                            - {{ \Carbon\Carbon::parse($purchaseOrder->purchase_order_date)->format('F d, Y') }}
+                            (Remaining: {{ $purchaseOrder->remaining_liters }} L)
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="mb-3">
                 <label class="form-label">Driver</label>
                 <select name="driver_id" class="form-select" required>
                     @foreach($drivers as $driver)
@@ -75,6 +88,21 @@
                 </div>
             </div>
 
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">Start Odometer</label>
+                    <input type="number" name="start_odometer" value="{{ $log->start_odometer }}" class="form-control" min="0">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">End Odometer</label>
+                    <input type="number" name="end_odometer" value="{{ $log->end_odometer }}" class="form-control" min="0">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Distance (km)</label>
+                    <input type="text" id="distance_display" class="form-control" value="" readonly>
+                </div>
+            </div>
+
             <div class="mb-3">
                 <label class="form-label">Place Visited</label>
                 <input type="text" name="place_visited" value="{{ $log->place_visited }}" class="form-control" required>
@@ -105,4 +133,25 @@
         <a href="{{ route('fuel_trip_logs.index') }}" class="btn btn-secondary">Cancel</a>
     </form>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const startInput = document.querySelector('input[name="start_odometer"]');
+    const endInput = document.querySelector('input[name="end_odometer"]');
+    const distanceDisplay = document.getElementById('distance_display');
+
+    function updateDistance() {
+        const start = parseInt(startInput.value, 10);
+        const end = parseInt(endInput.value, 10);
+        if (!isNaN(start) && !isNaN(end) && end >= start) {
+            distanceDisplay.value = (end - start) + ' km';
+        } else {
+            distanceDisplay.value = '';
+        }
+    }
+
+    updateDistance();
+    startInput && startInput.addEventListener('input', updateDistance);
+    endInput && endInput.addEventListener('input', updateDistance);
+});
+</script>
 @endsection

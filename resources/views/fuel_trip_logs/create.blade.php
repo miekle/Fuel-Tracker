@@ -75,7 +75,9 @@
                     <option value="">-- Select Purchase Order --</option>
                     @foreach($purchaseOrders as $purchaseOrder)
                         <option value="{{ $purchaseOrder->id }}" {{ old('purchase_order_id') == $purchaseOrder->id ? 'selected' : '' }}>
-                            {{ $purchaseOrder->purchase_order_number }} - {{ \Carbon\Carbon::parse($purchaseOrder->purchase_order_date)->format('F d, Y') }}
+                            {{ $purchaseOrder->purchase_order_number }}
+                            - {{ \Carbon\Carbon::parse($purchaseOrder->purchase_order_date)->format('F d, Y') }}
+                            (Remaining: {{ $purchaseOrder->remaining_liters }} L)
                         </option>
                     @endforeach
                 </select>
@@ -122,6 +124,21 @@
                 </div>
             </div>
 
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">Start Odometer</label>
+                    <input type="number" name="start_odometer" value="{{ old('start_odometer') }}" class="form-control" min="0">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">End Odometer</label>
+                    <input type="number" name="end_odometer" value="{{ old('end_odometer') }}" class="form-control" min="0">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Distance (km)</label>
+                    <input type="text" id="distance_display" class="form-control" value="" readonly>
+                </div>
+            </div>
+
             <div class="mb-3">
                 <label class="form-label">Place Visited</label>
                 <input type="text" name="place_visited" value="{{ old('place_visited') }}" class="form-control" required>
@@ -163,4 +180,24 @@
 
 <!-- Bootstrap Icons -->
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const startInput = document.querySelector('input[name="start_odometer"]');
+    const endInput = document.querySelector('input[name="end_odometer"]');
+    const distanceDisplay = document.getElementById('distance_display');
+
+    function updateDistance() {
+        const start = parseInt(startInput.value, 10);
+        const end = parseInt(endInput.value, 10);
+        if (!isNaN(start) && !isNaN(end) && end >= start) {
+            distanceDisplay.value = (end - start) + ' km';
+        } else {
+            distanceDisplay.value = '';
+        }
+    }
+
+    startInput && startInput.addEventListener('input', updateDistance);
+    endInput && endInput.addEventListener('input', updateDistance);
+});
+</script>
 @endsection

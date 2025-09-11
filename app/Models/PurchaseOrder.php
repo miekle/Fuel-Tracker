@@ -14,6 +14,7 @@ class PurchaseOrder extends Model
         'purchase_order_date',
         'supplier',
         'liters',
+        'remaining_liters',
         'fuel_type',
         'price_per_liter',
         'purpose',
@@ -24,6 +25,19 @@ class PurchaseOrder extends Model
     protected $casts = [
         'purchase_order_date' => 'date',
         'liters'             => 'decimal:2',
+        'remaining_liters'   => 'decimal:2',
         'price_per_liter'    => 'decimal:2',
     ];
+
+    public function decrementRemainingLiters(float $amount): void
+    {
+        // Prevent negative values
+        $newValue = max(0, (float)$this->remaining_liters - $amount);
+        $this->update(['remaining_liters' => $newValue]);
+    }
+
+    public function incrementRemainingLiters(float $amount): void
+    {
+        $this->update(['remaining_liters' => (float)$this->remaining_liters + $amount]);
+    }
 }

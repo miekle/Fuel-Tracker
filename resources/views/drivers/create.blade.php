@@ -38,8 +38,7 @@ body {
 
             <div class="mb-3">
                 <label class="form-label">Driver Code</label>
-                <input type="text" name="driver_code" class="form-control" placeholder="Enter unique driver code" value="{{ old('driver_code') }}" required>
-                <small class="text-muted">Driver code is unique and must be manually entered.</small>
+                <input type="text" name="driver_code" class="form-control" value="{{ old('driver_code') }}" required>
             </div>
 
             <div class="mb-3">

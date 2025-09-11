@@ -46,31 +46,20 @@
 
             <div class="mb-3">
                 <label class="form-label">Department Name</label>
-                <input type="text" name="name" class="form-control" value="{{ old('name', $department->name) }}" required>
+                <input type="text" name="name" class="form-control" 
+                       value="{{ old('name', $department->name) }}" required>
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Department Head</label>
-                <select name="department_head_id" class="form-select">
-                    <option value="">— Select Head —</option>
-                    @foreach($users as $user)
-                        <option value="{{ $user->id }}" {{ $department->department_head_id == $user->id ? 'selected' : '' }}>
-                            {{ $user->first_name }} {{ $user->last_name }}
-                        </option>
-                    @endforeach
-                </select>
+                <label class="form-label">Department Head Name</label>
+                <input type="text" name="department_head_name" class="form-control" 
+                       value="{{ old('department_head_name', $department->department_head_name) }}">
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Admin</label>
-                <select name="admin_id" class="form-select">
-                    <option value="">— Select Admin —</option>
-                    @foreach($users as $user)
-                        <option value="{{ $user->id }}" {{ $department->admin_id == $user->id ? 'selected' : '' }}>
-                            {{ $user->first_name }} {{ $user->last_name }}
-                        </option>
-                    @endforeach
-                </select>
+                <label class="form-label">Admin Name</label>
+                <input type="text" name="admin_name" class="form-control" 
+                       value="{{ old('admin_name', $department->admin_name) }}">
             </div>
 
             <div class="d-flex gap-2 mt-3">

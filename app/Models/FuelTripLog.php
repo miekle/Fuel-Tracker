@@ -12,11 +12,14 @@ class FuelTripLog extends Model
     protected $fillable = [
         'trip_ticket_number',
         'delivery_receipt_number',
+        'purchase_order_id',
         'vehicle_id',
         'driver_id',
         'recorded_by',
         'time_departed',
         'time_returned',
+        'start_odometer',
+        'end_odometer',
         'liters',       // renamed from 'liters' to be clearer
         'amount',
         'fuel_type',

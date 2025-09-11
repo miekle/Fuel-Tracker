@@ -98,7 +98,8 @@
                     <th>PO Date</th>
                     <th>Supplier</th>
                     <th>Fuel Type</th>
-                    <th>Liters</th>
+                    <th>Initial Liters</th>
+                    <th>Remaining Liters</th>
                     <th>Price Per Liter</th>
                     <th>Total Amount</th>
                     <th>Purpose</th>
@@ -114,6 +115,7 @@
                     <td>{{ $po->supplier }}</td>
                     <td>{{ $po->fuel_type }}</td>
                     <td>{{ number_format($po->liters, 2) }}</td>
+                    <td>{{ number_format($po->remaining_liters ?? $po->liters, 2) }}</td>
                     <td>₱{{ number_format($po->price_per_liter, 2) }}</td>
                     <td>₱{{ number_format($po->liters * $po->price_per_liter, 2) }}</td>
                     <td>{{ $po->purpose ?? '—' }}</td>
