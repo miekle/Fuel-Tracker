@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="container">
+<div class="container-fluid">
     <h2 class="mb-4">Add New User</h2>
 
     <form action="{{ route('users.store') }}" method="POST" id="userForm">

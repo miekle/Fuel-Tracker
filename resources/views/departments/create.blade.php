@@ -33,7 +33,7 @@
     }
 </style>
 
-<div class="container">
+<div class="container-fluid">
     <h2 class="page-title">Add Department</h2>
 
     <div class="card shadow-sm p-4">

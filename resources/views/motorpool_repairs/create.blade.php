@@ -36,7 +36,7 @@
     }
 </style>
 
-<div class="container">
+<div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="page-title">Add Motorpool Repair</h2>
         <a href="{{ route('motorpool_repairs.index') }}" class="btn btn-outline-secondary">

@@ -37,7 +37,7 @@
 <body class="bg-light">
 
     <nav class="navbar navbar-expand-lg navbar-dark navbar-custom px-3 shadow-sm">
-        <div class="container">
+        <div class="container-fluid">
             <a class="navbar-brand d-flex align-items-center gap-2" href="{{ route('dashboard') }}">
                 <img src="{{ asset('images/seal.png') }}" alt="FuelTracker Logo" style="height: 40px;">
                 <div>
@@ -137,7 +137,7 @@
         </div>
     </nav>
 
-    <div class="container mt-4">
+    <div class="container-fluid mt-4">
         @yield('content')
     </div>
 

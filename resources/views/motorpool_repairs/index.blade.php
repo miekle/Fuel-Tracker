@@ -7,6 +7,9 @@
         min-height: 100vh;
         background-attachment: fixed;
     }
+    th, td {
+        text-align: center;
+    }
     .page-title {
         font-weight: 700;
         font-size: 1.6rem;
@@ -68,7 +71,7 @@
     }
 </style>
 
-<div class="container">
+<div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="page-title">Motorpool Repairs</h2>
 

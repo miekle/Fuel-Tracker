@@ -2,37 +2,60 @@
 
 @section('content')
 <style>
-body {
-    background: linear-gradient(135deg, #f8f9fa, #e9ecef, #dee2e6);
-    min-height: 100vh;
-    background-attachment: fixed;
-}
-.page-title {
-    font-weight: 700;
-    font-size: 1.6rem;
-    color: #333;
-}
-.card {
-    border-radius: 14px;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.08);
-    border: none;
-    background: #fff;
-}
-.btn {
-    border-radius: 8px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-}
-.btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.12);
-}
+    body {
+        background: linear-gradient(135deg, #f8f9fa, #e9ecef, #dee2e6);
+        min-height: 100vh;
+        background-attachment: fixed;
+    }
+    .page-title {
+        font-weight: 700;
+        font-size: 1.6rem;
+        color: #333;
+    }
+    .card {
+        border-radius: 14px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        border: none;
+        background: #fff;
+    }
+    .btn {
+        border-radius: 8px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.12);
+    }
+    .form-control, .form-select {
+        border-radius: 8px;
+    }
+    .alert {
+        border-radius: 10px;
+        box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    }
 </style>
 
-<div class="container">
-    <h2 class="page-title mb-4">Add Driver</h2>
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="page-title">Add Driver</h2>
+        <a href="{{ route('drivers.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
 
-    <div class="card p-4 shadow-sm">
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <strong>⚠️ Please fix the following errors:</strong>
+            <ul class="mb-0 mt-2">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="card p-4">
         <form action="{{ route('drivers.store') }}" method="POST">
             @csrf
 
@@ -83,9 +106,16 @@ body {
                 @endrole
             </div>
 
-            <button type="submit" class="btn btn-primary">Add Driver</button>
-            <a href="{{ route('drivers.index') }}" class="btn btn-secondary">Cancel</a>
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{{ route('drivers.index') }}" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> Save Driver
+                </button>
+            </div>
         </form>
     </div>
 </div>
+
+<!-- Bootstrap Icons -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
 @endsection

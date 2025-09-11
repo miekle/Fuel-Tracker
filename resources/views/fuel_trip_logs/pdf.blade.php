@@ -41,7 +41,7 @@
         th, td {
             border: 1px solid #444;
             padding: 6px 5px;
-            text-align: left;
+            text-align: center;
             vertical-align: top;
         }
 

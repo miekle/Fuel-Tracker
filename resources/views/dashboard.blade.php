@@ -79,7 +79,7 @@
     }
 </style>
 
-<div class="container mt-4">
+<div class="container-fluid mt-4">
     <h2 class="mb-4 fw-bold">📊 Dashboard</h2>
 
     @if (session('success'))

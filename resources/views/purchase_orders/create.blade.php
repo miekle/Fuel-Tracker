@@ -11,7 +11,6 @@
         font-weight: 700;
         font-size: 1.6rem;
         color: #333;
-        margin-bottom: 1.5rem;
     }
     .card {
         border-radius: 14px;
@@ -28,12 +27,35 @@
         transform: translateY(-1px);
         box-shadow: 0 4px 8px rgba(0,0,0,0.12);
     }
+    .form-control, .form-select {
+        border-radius: 8px;
+    }
+    .alert {
+        border-radius: 10px;
+        box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    }
 </style>
 
-<div class="container">
-    <h2 class="page-title">Add Purchase Order</h2>
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="page-title">Add Purchase Order</h2>
+        <a href="{{ route('purchase_orders.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
 
-    <div class="card shadow-sm p-4">
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <strong>⚠️ Please fix the following errors:</strong>
+            <ul class="mb-0 mt-2">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="card p-4">
         <form action="{{ route('purchase_orders.store') }}" method="POST">
             @csrf
 
@@ -86,13 +108,11 @@
                 <textarea name="remarks" class="form-control" rows="2"></textarea>
             </div>
 
-            <div class="d-flex gap-2 mt-3">
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{{ route('purchase_orders.index') }}" class="btn btn-outline-secondary">Cancel</a>
                 <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-plus-lg"></i> Add Purchase Order
+                    <i class="bi bi-check-circle"></i> Save Purchase Order
                 </button>
-                <a href="{{ route('purchase_orders.index') }}" class="btn btn-secondary">
-                    <i class="bi bi-x-lg"></i> Cancel
-                </a>
             </div>
         </form>
     </div>

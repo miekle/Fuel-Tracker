@@ -7,6 +7,9 @@
         min-height: 100vh;
         background-attachment: fixed;
     }
+    th, td {
+        text-align: center;
+    }
     .page-title {
         font-weight: 700;
         font-size: 1.6rem;
@@ -63,7 +66,7 @@
     }
 </style>
 
-<div class="container">
+<div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="page-title">Departments</h2>
 
@@ -102,11 +105,7 @@
                     <td>{{ $department->department_head_name ?? '—' }}</td>
                     <td>{{ $department->admin_name ?? '—' }}</td>
                     @role('admin')
-                    <td>
-                        <a href="{{ route('departments.edit', $department->id) }}" class="btn btn-sm btn-warning">
-                            Edit
-                        </a>
-                    </td>
+                    <td><a href="{{ route('departments.edit', $department->id) }}" class="btn btn-sm btn-warning">Edit</a></td>
                     @endrole
                 </tr>
                 @endforeach
