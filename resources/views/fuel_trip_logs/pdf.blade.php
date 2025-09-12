@@ -56,18 +56,41 @@
             background-color: #fdfdfd;
         }
 
-        .status-confirmed {
-            color: green;
+        .summary-table {
+            margin-top: 30px;
+            font-size: 11px;
+            border: none;
+        }
+
+        .summary-table th, .summary-table td {
+            border: none;
+            padding: 4px 2px;
+            text-align: left;
+        }
+
+        .summary-table th {
             font-weight: bold;
         }
 
-        .status-cancelled {
-            color: red;
-            font-weight: bold;
+        .summary-line {
+            border-top: 1px solid #000;
+            margin-top: 10px;
+            margin-bottom: 10px;
         }
 
-        .status-pending {
-            color: #777;
+        .summary-entry {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2px;
+        }
+
+        .summary-entry span {
+            min-width: 120px;
+            display: inline-block;
+        }
+
+        .overall-summary {
+            margin-top: 10px;
             font-weight: bold;
         }
     </style>
@@ -81,6 +104,7 @@
         <p>Generated on {{ now()->format('F d, Y \a\t g:i A') }}</p>
     </div>
 
+    <!-- Detailed Logs Table -->
     <table>
         <thead>
             <tr>
@@ -129,6 +153,33 @@
             @endforeach
         </tbody>
     </table>
+
+    <!-- Receipt-style Summary -->
+    <div class="summary-line"></div>
+    <h3>Summary by Purchase Order</h3>
+    <div class="summary-table">
+        @foreach ($logs->groupBy(fn($log) => $log->purchaseOrder->purchase_order_number ?? 'N/A') as $poNumber => $poLogs)
+            <div class="summary-entry">
+                <span>{{ $poNumber }}</span>
+                <span>Total Liters: {{ number_format($poLogs->sum('liters'), 2) }} L</span>
+                <span>Total Trips: {{ $poLogs->count() }}</span>
+                <span>Total Fuel Used: {{ number_format($poLogs->sum('liters'), 2) }}L / ₱{{ number_format($poLogs->sum('amount'), 2) }}</span>
+            </div>
+        @endforeach
+    </div>
+    <div class="summary-line"></div>
+
+    <!-- Overall Total Summary -->
+    <div class="overall-summary">
+        <div class="summary-entry">
+            <span>Total Trips:</span>
+            <span>{{ $logs->count() }}</span>
+        </div>
+        <div class="summary-entry">
+            <span>Total Fuel Used:</span>
+            <span>{{ number_format($logs->sum('liters'), 2) }}L / ₱{{ number_format($logs->sum('amount'), 2) }}</span>
+        </div>
+    </div>
 
 </body>
 </html>

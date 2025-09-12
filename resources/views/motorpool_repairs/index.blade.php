@@ -74,7 +74,6 @@
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="page-title">Motorpool Repairs</h2>
-
         @role('staff')
         <a href="{{ route('motorpool_repairs.create') }}" class="btn btn-primary">
             <i class="bi bi-plus-lg"></i> Add Repair
@@ -82,7 +81,7 @@
         @endrole
     </div>
 
-    @if (session('success'))
+    @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             <strong>✅ Success!</strong> {{ session('success') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
@@ -91,7 +90,6 @@
 
     <div class="card mb-4">
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center">
-            <!-- Search -->
             <div class="search-wrapper mb-2 mb-md-0">
                 <i class="bi bi-search"></i>
                 <input type="text" name="search" id="search-input" class="form-control" placeholder="Search repairs...">
@@ -99,19 +97,18 @@
         </div>
     </div>
 
-    <!-- Repairs Table -->
     <div class="table-responsive shadow-sm">
         <table class="table table-hover align-middle" id="repairs-table">
             <thead>
                 <tr>
                     <th>ID</th>
                     <th>Vehicle</th>
-                    <th>Driver</th>
                     <th>Issue</th>
-                    <th>Status</th>
-                    <th>Reported At</th>
-                    <th>Completed At</th>
+                    <th>Date Received</th>
+                    <th>Estimated Completion</th>
+                    <th>Date of Release</th>
                     <th>Recorded By</th>
+                    <th>Status</th>
                     @role('staff|admin')<th>Action</th>@endrole
                 </tr>
             </thead>
@@ -120,35 +117,71 @@
                 <tr>
                     <td>{{ $repair->id }}</td>
                     <td>{{ $repair->vehicle->brand }} {{ $repair->vehicle->model }} ({{ $repair->vehicle->plate_number }})</td>
-                    <td>{{ $repair->driver->name ?? 'N/A' }}</td>
                     <td>{{ $repair->issue_description }}</td>
+                    <td>{{ $repair->date_received->format('M d, Y H:i') }}</td>
+                    <td>{{ $repair->estimated_completion_date?->format('M d, Y') ?? 'N/A' }}</td>
+                    <td>{{ $repair->date_of_release?->format('M d, Y H:i') ?? 'N/A' }}</td>
+                    <td>{{ $repair->recorder->first_name ?? '' }} {{ $repair->recorder->last_name ?? '' }}</td>
                     <td>
-                        <span class="badge bg-{{ 
-                            $repair->status === 'completed' ? 'success' : (
-                            $repair->status === 'in-progress' ? 'warning' : 'secondary') 
-                        }}">
-                            {{ ucfirst($repair->status) }}
+                        <span class="badge bg-{{ $repair->status === 'released' ? 'success' : 'warning' }}">
+                            {{ ucfirst(str_replace('-', ' ', $repair->status)) }}
                         </span>
                     </td>
-                    <td>{{ $repair->reported_at ? \Carbon\Carbon::parse($repair->reported_at)->format('M d, Y') : 'N/A' }}</td>
-                    <td>{{ $repair->completed_at ? \Carbon\Carbon::parse($repair->completed_at)->format('M d, Y') : 'N/A' }}</td>
-                    <td>{{ $repair->recorder->first_name ?? '' }} {{ $repair->recorder->last_name ?? '' }}</td>
 
                     @role('staff|admin')
                     <td>
                         <a href="{{ route('motorpool_repairs.edit', $repair->id) }}" class="btn btn-sm btn-outline-primary">
                             <i class="bi bi-pencil"></i> Edit
                         </a>
+
+                        <!-- Update Status Button -->
+                        <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#updateStatusModal-{{ $repair->id }}">
+                            <i class="bi bi-pencil-square"></i> Update Status
+                        </button>
                     </td>
                     @endrole
                 </tr>
+
+                <!-- Update Status Modal -->
+                <div class="modal fade" id="updateStatusModal-{{ $repair->id }}" tabindex="-1" aria-labelledby="updateStatusModalLabel-{{ $repair->id }}" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <form action="{{ route('motorpool_repairs.updateStatus', $repair->id) }}" method="POST">
+                                @csrf
+                                @method('PUT')
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="updateStatusModalLabel-{{ $repair->id }}">
+                                        Update Status - Repair #{{ $repair->id }}
+                                    </h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body d-flex flex-column gap-3">
+                                    <label for="status-{{ $repair->id }}">Repair Status</label>
+                                    <select name="status" id="status-{{ $repair->id }}" class="form-select" required>
+                                        <option value="under-repair" {{ $repair->status === 'under-repair' ? 'selected' : '' }}>Under Repair</option>
+                                        <option value="released" {{ $repair->status === 'released' ? 'selected' : '' }}>Released</option>
+                                    </select>
+
+                                    <label for="date_of_release-{{ $repair->id }}">Date of Release</label>
+                                    <input type="datetime-local" name="date_of_release" id="date_of_release-{{ $repair->id }}" class="form-control"
+                                           value="{{ $repair->date_of_release?->format('Y-m-d\TH:i') }}">
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="bi bi-check-circle"></i> Save Changes
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
                 @endforeach
             </tbody>
         </table>
     </div>
 </div>
 
-<!-- Bootstrap Icons -->
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
 
 <script>
@@ -156,7 +189,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const input = document.getElementById('search-input');
     const rows = document.querySelectorAll('#repairs-table tbody tr');
 
-    // Search filter
     input.addEventListener('input', function () {
         const query = this.value.toLowerCase();
         rows.forEach(row => {

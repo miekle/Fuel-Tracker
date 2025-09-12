@@ -9,11 +9,12 @@ return new class extends Migration {
         Schema::create('motorpool_repairs', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('vehicle_id');
-            $table->unsignedBigInteger('user_id');
-            $table->date('repair_date');
-            $table->date('release_date')->nullable();
-            $table->string('remarks'); // type of repair / notes
-            $table->string('estimated_completion')->nullable(); // e.g., "3 days" or "5 hours"
+            $table->unsignedBigInteger('user_id'); // recorded by
+            $table->text('issue_description');
+            $table->enum('status', ['under-repair', 'released'])->default('under-repair');
+            $table->dateTime('date_received');
+            $table->date('estimated_completion_date')->nullable();
+            $table->dateTime('date_of_release')->nullable();
             $table->timestamps();
 
             // Foreign keys

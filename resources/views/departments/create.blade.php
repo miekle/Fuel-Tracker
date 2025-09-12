@@ -11,7 +11,6 @@
         font-weight: 700;
         font-size: 1.6rem;
         color: #333;
-        margin-bottom: 1.5rem;
     }
     .card {
         border-radius: 14px;
@@ -28,57 +27,67 @@
         transform: translateY(-1px);
         box-shadow: 0 4px 8px rgba(0,0,0,0.12);
     }
-    .text-muted {
-        font-size: 0.85rem;
+    .form-control, .form-select {
+        border-radius: 8px;
+    }
+    .alert {
+        border-radius: 10px;
+        box-shadow: 0 3px 8px rgba(0,0,0,0.1);
     }
 </style>
 
 <div class="container-fluid">
-    <h2 class="page-title">Add Department</h2>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="page-title">Add Department</h2>
+        <a href="{{ route('departments.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
 
-    <div class="card shadow-sm p-4">
+    @if ($errors->any())
+        <div class="alert alert-danger">
+            <strong>⚠️ Please fix the following errors:</strong>
+            <ul class="mb-0 mt-2">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    <div class="card p-4">
         <form action="{{ route('departments.store') }}" method="POST">
             @csrf
 
             <div class="mb-3">
                 <label class="form-label">Department Name</label>
                 <input type="text" name="name" class="form-control @error('name') is-invalid @enderror"
-                    placeholder="e.g. City Tourism Office" value="{{ old('name') }}" required>
-                @error('name')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
+                       placeholder="e.g. City Tourism Office" value="{{ old('name') }}" required>
             </div>
 
             <div class="mb-3">
                 <label class="form-label">Department Head</label>
                 <input type="text" name="department_head_name" class="form-control @error('department_head_name') is-invalid @enderror"
-                    placeholder="Enter Department Head Name" value="{{ old('department_head_name') }}">
-                @error('department_head_name')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
+                       placeholder="Enter Department Head Name" value="{{ old('department_head_name') }}">
             </div>
 
             <div class="mb-3">
                 <label class="form-label">Admin</label>
                 <input type="text" name="admin_name" class="form-control @error('admin_name') is-invalid @enderror"
-                    placeholder="Enter Admin Name" value="{{ old('admin_name') }}">
-                @error('admin_name')
-                    <div class="invalid-feedback">{{ $message }}</div>
-                @enderror
+                       placeholder="Enter Admin Name" value="{{ old('admin_name') }}">
             </div>
 
-            <div class="d-flex gap-2 mt-3">
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a href="{{ route('departments.index') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-x-lg"></i> Cancel
+                </a>
                 <button type="submit" class="btn btn-primary">
                     <i class="bi bi-plus-lg"></i> Add Department
                 </button>
-                <a href="{{ route('departments.index') }}" class="btn btn-secondary">
-                    <i class="bi bi-x-lg"></i> Cancel
-                </a>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Bootstrap Icons -->
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
 @endsection

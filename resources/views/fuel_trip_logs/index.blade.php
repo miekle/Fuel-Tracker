@@ -142,7 +142,7 @@
                     <th>Driver</th>
                     <th>Department</th>
                     <th>Time Used</th>
-                    <th>Odometer (Start → End)</th>
+                    <th>Odometer(Start → End)</th>
                     <th>Distance</th>
                     <th>Route/Destination</th>
                     <th>Fuel Used</th>

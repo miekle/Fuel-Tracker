@@ -11,29 +11,26 @@ class MotorpoolRepair extends Model
 
     protected $fillable = [
         'vehicle_id',
-        'repair_date',
-        'release_date',
-        'remarks',
-        'estimated_completion',
+        'issue_description',
+        'status',
+        'date_received',
+        'estimated_completion_date',
+        'date_of_release',
         'user_id',
     ];
 
     protected $dates = [
-        'repair_date',
-        'release_date',
-        'estimated_completion',
+        'date_received',
+        'estimated_completion_date',
+        'date_of_release',
     ];
 
-    /**
-     * Relationships
-     */
-    public function vehicle()
-    {
+    // Relationships
+    public function vehicle() {
         return $this->belongsTo(Vehicle::class);
     }
 
-    public function user()
-    {
-        return $this->belongsTo(User::class);
+    public function recorder() {
+        return $this->belongsTo(User::class, 'user_id');
     }
 }
