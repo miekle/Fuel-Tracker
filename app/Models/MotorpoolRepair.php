@@ -19,10 +19,10 @@ class MotorpoolRepair extends Model
         'user_id',
     ];
 
-    protected $dates = [
-        'date_received',
-        'estimated_completion_date',
-        'date_of_release',
+    protected $casts = [
+        'date_received' => 'datetime',
+        'estimated_completion_date' => 'date',
+        'date_of_release' => 'datetime',
     ];
 
     // Relationships

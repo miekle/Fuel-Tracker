@@ -70,12 +70,18 @@
                         </option>
                     @endforeach
                 </select>
+                @error('vehicle_id')
+                    <div class="text-danger small mt-1">{{ $message }}</div>
+                @enderror
             </div>
 
             <!-- Issue Description -->
             <div class="mb-3">
                 <label for="issue_description" class="form-label">Issue Description</label>
                 <textarea name="issue_description" id="issue_description" rows="3" class="form-control" required>{{ old('issue_description') }}</textarea>
+                @error('issue_description')
+                    <div class="text-danger small mt-1">{{ $message }}</div>
+                @enderror
             </div>
 
             <!-- Date Received -->
@@ -83,13 +89,19 @@
                 <label for="date_received" class="form-label">Date Received</label>
                 <input type="datetime-local" name="date_received" id="date_received" class="form-control" 
                        value="{{ old('date_received', now()->format('Y-m-d\TH:i')) }}" required>
+                @error('date_received')
+                    <div class="text-danger small mt-1">{{ $message }}</div>
+                @enderror
             </div>
 
             <!-- Estimated Completion -->
             <div class="mb-3">
-                <label for="estimated_completion_date" class="form-label">Estimated Completion</label>
+                <label for="estimated_completion_date" class="form-label">Estimated Completion Date</label>
                 <input type="date" name="estimated_completion_date" id="estimated_completion_date" class="form-control" 
-                       value="{{ old('estimated_completion_date') }}">
+                       value="{{ old('estimated_completion_date') }}" min="">
+                @error('estimated_completion_date')
+                    <div class="text-danger small mt-1">{{ $message }}</div>
+                @enderror
             </div>
 
             <div class="d-flex justify-content-end gap-2">
@@ -103,4 +115,27 @@
 </div>
 
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dateReceivedInput = document.getElementById('date_received');
+    const estimatedCompletionInput = document.getElementById('estimated_completion_date');
+
+    // Function to update min date for estimated completion
+    function updateMinDate() {
+        const dateReceived = dateReceivedInput.value;
+        if (dateReceived) {
+            // Extract just the date part from datetime-local for the date input
+            const dateOnly = dateReceived.split('T')[0];
+            estimatedCompletionInput.min = dateOnly;
+        }
+    }
+
+    // Update min date when date received changes
+    dateReceivedInput.addEventListener('change', updateMinDate);
+
+    // Set initial min date
+    updateMinDate();
+});
+</script>
 @endsection

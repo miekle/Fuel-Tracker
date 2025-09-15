@@ -33,7 +33,11 @@ class PurchaseOrderController extends Controller
             'remarks'               => 'nullable|string|max:500',
         ]);
 
-        PurchaseOrder::create($request->all());
+        $data = $request->all();
+        if (!array_key_exists('remaining_liters', $data) || $data['remaining_liters'] === null) {
+            $data['remaining_liters'] = $data['liters'];
+        }
+        PurchaseOrder::create($data);
 
         return redirect()->route('purchase_orders.index')
             ->with('success', 'Purchase Order added successfully!');

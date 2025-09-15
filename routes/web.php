@@ -75,8 +75,12 @@ Route::middleware(['auth'])->group(function () {
 
     // Motorpool Repairs
     Route::get('motorpool-repairs', [MotorpoolRepairController::class, 'index'])->name('motorpool_repairs.index');
-    Route::middleware('role:staff|admin')->group(function () {
+    Route::middleware('role:motorpool|admin')->group(function () {
         Route::get('motorpool-repairs/create', [MotorpoolRepairController::class, 'create'])->name('motorpool_repairs.create');
         Route::post('motorpool-repairs', [MotorpoolRepairController::class, 'store'])->name('motorpool_repairs.store');
+        Route::get('motorpool-repairs/{motorpoolRepair}/edit', [MotorpoolRepairController::class, 'edit'])->name('motorpool_repairs.edit');
+        Route::put('motorpool-repairs/{motorpoolRepair}', [MotorpoolRepairController::class, 'update'])->name('motorpool_repairs.update');
+        Route::put('motorpool-repairs/{motorpoolRepair}/update-status', [MotorpoolRepairController::class, 'updateStatus'])->name('motorpool_repairs.updateStatus');
+        Route::delete('motorpool-repairs/{motorpoolRepair}', [MotorpoolRepairController::class, 'destroy'])->name('motorpool_repairs.destroy');
     });
 });

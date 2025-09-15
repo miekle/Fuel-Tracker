@@ -44,7 +44,12 @@ class FuelTripLogController extends Controller
     {
         $vehicles = Vehicle::with(['department', 'latestRepair'])->get();
         $drivers = Driver::where('department_id', Auth::user()->assigned_department_id)->get();
-        $purchaseOrders = PurchaseOrder::where('remaining_liters', '>', 0)->get();
+        $purchaseOrders = PurchaseOrder::where(function ($q) {
+                $q->whereNull('remaining_liters')
+                  ->orWhere('remaining_liters', '>', 0);
+            })
+            ->orderByDesc('purchase_order_date')
+            ->get();
 
         return view('fuel_trip_logs.create', compact('vehicles', 'drivers', 'purchaseOrders'));
     }
@@ -78,7 +83,7 @@ class FuelTripLogController extends Controller
             return back()->withErrors(['vehicle_id' => 'Selected vehicle is currently under repair.'])->withInput();
         }
 
-        if ($request->liters > $purchaseOrder->remaining_liters) {
+        if ($request->liters > $purchaseOrder->remaining_liters_safe) {
             return back()->withErrors(['liters' => 'Requested liters exceed remaining liters in this Purchase Order.'])->withInput();
         }
 
@@ -145,8 +150,12 @@ class FuelTripLogController extends Controller
                 'log' => $log,
                 'vehicles' => Vehicle::with(['department','latestRepair'])->get(),
                 'drivers' => Driver::all(),
-                'purchaseOrders' => PurchaseOrder::where('remaining_liters', '>', 0)
-                    ->orWhere('id', $log->purchase_order_id)
+                'purchaseOrders' => PurchaseOrder::where(function ($q) use ($log) {
+                        $q->whereNull('remaining_liters')
+                          ->orWhere('remaining_liters', '>', 0)
+                          ->orWhere('id', $log->purchase_order_id);
+                    })
+                    ->orderByDesc('purchase_order_date')
                     ->get(),
             ]);
         }
@@ -183,7 +192,7 @@ class FuelTripLogController extends Controller
 
         $purchaseOrder = PurchaseOrder::findOrFail($request->purchase_order_id);
 
-        if ($request->liters > $purchaseOrder->remaining_liters) {
+        if ($request->liters > $purchaseOrder->remaining_liters_safe) {
             return back()->withErrors(['liters' => 'Requested liters exceed remaining liters in this Purchase Order.'])->withInput();
         }
 

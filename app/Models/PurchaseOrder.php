@@ -29,6 +29,17 @@ class PurchaseOrder extends Model
         'price_per_liter'    => 'decimal:2',
     ];
 
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function (PurchaseOrder $po) {
+            if (is_null($po->remaining_liters)) {
+                $po->remaining_liters = $po->liters;
+            }
+        });
+    }
+
     public function decrementRemainingLiters(float $amount): void
     {
         // Prevent negative values
@@ -39,5 +50,10 @@ class PurchaseOrder extends Model
     public function incrementRemainingLiters(float $amount): void
     {
         $this->update(['remaining_liters' => (float)$this->remaining_liters + $amount]);
+    }
+
+    public function getRemainingLitersSafeAttribute(): float
+    {
+        return (float)($this->remaining_liters ?? $this->liters ?? 0);
     }
 }

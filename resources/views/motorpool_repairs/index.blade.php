@@ -74,7 +74,7 @@
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="page-title">Motorpool Repairs</h2>
-        @role('staff')
+        @role('motorpool')
         <a href="{{ route('motorpool_repairs.create') }}" class="btn btn-primary">
             <i class="bi bi-plus-lg"></i> Add Repair
         </a>
@@ -109,7 +109,7 @@
                     <th>Date of Release</th>
                     <th>Recorded By</th>
                     <th>Status</th>
-                    @role('staff|admin')<th>Action</th>@endrole
+                    @role('motorpool|admin')<th>Action</th>@endrole
                 </tr>
             </thead>
             <tbody>
@@ -128,7 +128,7 @@
                         </span>
                     </td>
 
-                    @role('staff|admin')
+                    @role('motorpool|admin')
                     <td>
                         <a href="{{ route('motorpool_repairs.edit', $repair->id) }}" class="btn btn-sm btn-outline-primary">
                             <i class="bi bi-pencil"></i> Edit

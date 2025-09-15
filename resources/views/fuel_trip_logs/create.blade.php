@@ -77,7 +77,7 @@
                         <option value="{{ $purchaseOrder->id }}" {{ old('purchase_order_id') == $purchaseOrder->id ? 'selected' : '' }}>
                             {{ $purchaseOrder->purchase_order_number }}
                             - {{ \Carbon\Carbon::parse($purchaseOrder->purchase_order_date)->format('F d, Y') }}
-                            (Remaining: {{ $purchaseOrder->remaining_liters }} L)
+                            (Remaining: {{ number_format($purchaseOrder->remaining_liters_safe, 2) }} L)
                         </option>
                     @endforeach
                 </select>
