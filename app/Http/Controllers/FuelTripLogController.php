@@ -42,7 +42,7 @@ class FuelTripLogController extends Controller
 
     public function create()
     {
-        $vehicles = Vehicle::all();
+        $vehicles = Vehicle::with(['department', 'latestRepair'])->get();
         $drivers = Driver::where('department_id', Auth::user()->assigned_department_id)->get();
         $purchaseOrders = PurchaseOrder::where('remaining_liters', '>', 0)->get();
 
@@ -71,6 +71,12 @@ class FuelTripLogController extends Controller
         $timeReturned = Carbon::createFromFormat('H:i', $request->time_returned)->format('H:i');
 
         $purchaseOrder = PurchaseOrder::findOrFail($request->purchase_order_id);
+
+        // Block under-repair vehicles
+        $vehicle = Vehicle::with('latestRepair')->findOrFail($request->vehicle_id);
+        if ($vehicle->is_under_repair) {
+            return back()->withErrors(['vehicle_id' => 'Selected vehicle is currently under repair.'])->withInput();
+        }
 
         if ($request->liters > $purchaseOrder->remaining_liters) {
             return back()->withErrors(['liters' => 'Requested liters exceed remaining liters in this Purchase Order.'])->withInput();
@@ -137,7 +143,7 @@ class FuelTripLogController extends Controller
         if ($user->role === 'staff' && $log->status === 'pending' && $log->recorded_by === $user->id) {
             return view('fuel_trip_logs.edit', [
                 'log' => $log,
-                'vehicles' => Vehicle::all(),
+                'vehicles' => Vehicle::with(['department','latestRepair'])->get(),
                 'drivers' => Driver::all(),
                 'purchaseOrders' => PurchaseOrder::where('remaining_liters', '>', 0)
                     ->orWhere('id', $log->purchase_order_id)

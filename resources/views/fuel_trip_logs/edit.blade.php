@@ -108,8 +108,9 @@
                     <label class="form-label">Vehicle</label>
                     <select name="vehicle_id" class="form-select" required>
                         @foreach($vehicles as $vehicle)
-                            <option value="{{ $vehicle->id }}" {{ $log->vehicle_id == $vehicle->id ? 'selected' : '' }}>
-                                {{ $vehicle->vehicle_code }} - {{ $vehicle->name }} ({{ $vehicle->department->department_code ?? 'No Dept' }})
+                            @php $under = $vehicle->is_under_repair; @endphp
+                            <option value="{{ $vehicle->id }}" {{ $log->vehicle_id == $vehicle->id ? 'selected' : '' }} {{ $under && $log->vehicle_id != $vehicle->id ? 'disabled' : '' }}>
+                                {{ $vehicle->vehicle_code }} - {{ $vehicle->name }} ({{ $vehicle->department->department_code ?? 'No Dept' }}){{ $under ? ' - Under Repair' : '' }}
                             </option>
                         @endforeach
                     </select>

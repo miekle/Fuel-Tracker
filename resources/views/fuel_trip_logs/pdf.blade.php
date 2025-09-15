@@ -56,43 +56,60 @@
             background-color: #fdfdfd;
         }
 
-        .summary-table {
+        /* Receipt-style Summary */
+        .summary-container {
             margin-top: 30px;
-            font-size: 11px;
-            border: none;
         }
 
-        .summary-table th, .summary-table td {
-            border: none;
+        .summary-box {
+            width: 360px;
+            border: 1px solid #444;
+            padding: 8px 10px;
+            background-color: #fafafa;
+            margin-left: auto;
+        }
+
+        .summary-title {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            font-size: 12px;
+        }
+
+        .receipt-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 4px;
+        }
+
+        .receipt-table th,
+        .receipt-table td {
+            border-bottom: 1px dashed #888;
             padding: 4px 2px;
+            font-size: 11px;
+            text-align: right;
+        }
+
+        .receipt-table th:first-child,
+        .receipt-table td:first-child {
             text-align: left;
         }
 
-        .summary-table th {
+        .receipt-table th {
+            background: none;
             font-weight: bold;
-        }
-
-        .summary-line {
-            border-top: 1px solid #000;
-            margin-top: 10px;
-            margin-bottom: 10px;
-        }
-
-        .summary-entry {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 2px;
-        }
-
-        .summary-entry span {
-            min-width: 120px;
-            display: inline-block;
+            text-transform: uppercase;
+            border-bottom: 2px solid #444;
         }
 
         .overall-summary {
-            margin-top: 10px;
             font-weight: bold;
+            border-top: 2px solid #444;
+            margin-top: 8px;
+            padding-top: 6px;
         }
+
     </style>
 </head>
 <body>
@@ -155,29 +172,48 @@
     </table>
 
     <!-- Receipt-style Summary -->
-    <div class="summary-line"></div>
-    <h3>Summary by Purchase Order</h3>
-    <div class="summary-table">
-        @foreach ($logs->groupBy(fn($log) => $log->purchaseOrder->purchase_order_number ?? 'N/A') as $poNumber => $poLogs)
-            <div class="summary-entry">
-                <span>{{ $poNumber }}</span>
-                <span>Total Liters: {{ number_format($poLogs->sum('liters'), 2) }} L</span>
-                <span>Total Trips: {{ $poLogs->count() }}</span>
-                <span>Total Fuel Used: {{ number_format($poLogs->sum('liters'), 2) }}L / ₱{{ number_format($poLogs->sum('amount'), 2) }}</span>
+    <div class="summary-container">
+        <div class="summary-box">
+            <div class="summary-title">Summary by Purchase Order</div>
+            <table class="receipt-table">
+                <thead>
+                    <tr>
+                        <th>PO #</th>
+                        <th>Total Liters</th>
+                        <th>Trips</th>
+                        <th>Fuel Used</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($logs->groupBy(fn($log) => $log->purchaseOrder->purchase_order_number ?? 'N/A') as $poNumber => $poLogs)
+                        <tr>
+                            <td>{{ $poNumber }}</td>
+                            <td>{{ number_format($poLogs->sum('liters'), 2) }} L</td>
+                            <td>{{ $poLogs->count() }}</td>
+                            <td>₱{{ number_format($poLogs->sum('amount'), 2) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            @php
+                $overallTrips = $logs->count();
+                $overallLiters = $logs->sum('liters');
+                $overallAmount = $logs->sum('amount');
+            @endphp
+            <div class="overall-summary">
+                <table class="receipt-table" style="border-top: none;">
+                    <tbody>
+                        <tr>
+                            <td style="text-align:left;">Overall Trips</td>
+                            <td style="text-align:right;" colspan="3">{{ $overallTrips }}</td>
+                        </tr>
+                        <tr>
+                            <td style="text-align:left;">Overall Fuel Used</td>
+                            <td style="text-align:right;" colspan="3">{{ number_format($overallLiters, 2) }} L / ₱{{ number_format($overallAmount, 2) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-        @endforeach
-    </div>
-    <div class="summary-line"></div>
-
-    <!-- Overall Total Summary -->
-    <div class="overall-summary">
-        <div class="summary-entry">
-            <span>Total Trips:</span>
-            <span>{{ $logs->count() }}</span>
-        </div>
-        <div class="summary-entry">
-            <span>Total Fuel Used:</span>
-            <span>{{ number_format($logs->sum('liters'), 2) }}L / ₱{{ number_format($logs->sum('amount'), 2) }}</span>
         </div>
     </div>
 

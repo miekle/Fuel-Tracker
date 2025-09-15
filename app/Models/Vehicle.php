@@ -53,4 +53,39 @@ class Vehicle extends Model
     {
         return $this->brand . ' ' . $this->model;
     }
+
+    /**
+     * Repairs relationship
+     */
+    public function repairs()
+    {
+        return $this->hasMany(MotorpoolRepair::class);
+    }
+
+    /**
+     * Latest repair record for this vehicle
+     */
+    public function latestRepair()
+    {
+        return $this->hasOne(MotorpoolRepair::class)->latestOfMany();
+    }
+
+    /**
+     * Computed property to indicate if the vehicle is currently under repair
+     */
+    public function getIsUnderRepairAttribute(): bool
+    {
+        $latest = $this->relationLoaded('latestRepair') ? $this->latestRepair : $this->latestRepair()->first();
+        return $latest && $latest->status === 'under-repair';
+    }
+
+    /**
+     * Display helper including status
+     */
+    public function getDisplayNameWithStatusAttribute(): string
+    {
+        $base = $this->vehicle_code . ' - ' . $this->brand . ' ' . $this->model;
+        $dept = $this->department->department_code ?? 'No Department';
+        return $base . ' (' . $dept . ')' . ($this->is_under_repair ? ' - Under Repair' : '');
+    }
 }
