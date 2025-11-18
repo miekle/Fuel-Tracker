@@ -33,7 +33,7 @@ class MotorpoolRepairController extends Controller
         
         $request->validate([
             'vehicle_id' => 'required|exists:vehicles,id',
-            'issue_description' => 'required|string|max:255',
+            'action_taken' => 'required|string|max:255',
             'date_received' => 'required|date',
             'estimated_completion_date' => [
                 'nullable',
@@ -54,7 +54,7 @@ class MotorpoolRepairController extends Controller
 
         MotorpoolRepair::create([
             'vehicle_id' => $request->vehicle_id,
-            'issue_description' => $request->issue_description,
+            'action_taken' => $request->action_taken,
             'status' => 'under-repair', // Default status when creating
             'date_received' => $request->date_received,
             'estimated_completion_date' => $request->estimated_completion_date,
@@ -83,7 +83,7 @@ class MotorpoolRepairController extends Controller
         
         $request->validate([
             'vehicle_id' => 'required|exists:vehicles,id',
-            'issue_description' => 'required|string|max:255',
+            'action_taken' => 'required|string|max:255',
             'status' => 'required|in:under-repair,released',
             'date_received' => 'required|date',
             'estimated_completion_date' => [
@@ -120,7 +120,7 @@ class MotorpoolRepairController extends Controller
 
         $motorpoolRepair->update([
             'vehicle_id' => $request->vehicle_id,
-            'issue_description' => $request->issue_description,
+            'action_taken' => $request->action_taken,
             'status' => $request->status,
             'date_received' => $request->date_received,
             'estimated_completion_date' => $request->estimated_completion_date,

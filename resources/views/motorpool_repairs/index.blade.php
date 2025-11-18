@@ -103,7 +103,8 @@
                 <tr>
                     <th>ID</th>
                     <th>Vehicle</th>
-                    <th>Issue</th>
+                    <th>Fuel Type</th>
+                    <th>Action Taken</th>
                     <th>Date Received</th>
                     <th>Estimated Completion</th>
                     <th>Date of Release</th>
@@ -117,7 +118,10 @@
                 <tr>
                     <td>{{ $repair->id }}</td>
                     <td>{{ $repair->vehicle->brand }} {{ $repair->vehicle->model }} ({{ $repair->vehicle->plate_number }})</td>
-                    <td>{{ $repair->issue_description }}</td>
+                    <td>
+                        <span class="badge bg-info">{{ $repair->vehicle->fuel_type ?? 'N/A' }}</span>
+                    </td>
+                    <td>{{ $repair->action_taken }}</td>
                     <td>{{ $repair->date_received->format('M d, Y H:i') }}</td>
                     <td>{{ $repair->estimated_completion_date?->format('M d, Y') ?? 'N/A' }}</td>
                     <td>{{ $repair->date_of_release?->format('M d, Y H:i') ?? 'N/A' }}</td>

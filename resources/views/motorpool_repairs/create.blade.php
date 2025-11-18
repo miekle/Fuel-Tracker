@@ -75,11 +75,11 @@
                 @enderror
             </div>
 
-            <!-- Issue Description -->
+            <!-- Action Taken -->
             <div class="mb-3">
-                <label for="issue_description" class="form-label">Issue Description</label>
-                <textarea name="issue_description" id="issue_description" rows="3" class="form-control" required>{{ old('issue_description') }}</textarea>
-                @error('issue_description')
+                <label for="action_taken" class="form-label">Action Taken</label>
+                <textarea name="action_taken" id="action_taken" rows="3" class="form-control" required>{{ old('action_taken') }}</textarea>
+                @error('action_taken')
                     <div class="text-danger small mt-1">{{ $message }}</div>
                 @enderror
             </div>

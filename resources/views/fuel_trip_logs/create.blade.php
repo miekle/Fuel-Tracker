@@ -89,7 +89,10 @@
                     <option value="">-- Select Vehicle --</option>
                     @foreach($vehicles as $vehicle)
                         @php $under = $vehicle->is_under_repair; @endphp
-                        <option value="{{ $vehicle->id }}" {{ old('vehicle_id') == $vehicle->id ? 'selected' : '' }} {{ $under ? 'disabled' : '' }}>
+                        <option value="{{ $vehicle->id }}"
+                                data-fuel-type="{{ $vehicle->fuel_type }}"
+                                {{ old('vehicle_id') == $vehicle->id ? 'selected' : '' }}
+                                {{ $under ? 'disabled' : '' }}>
                             {{ $vehicle->vehicle_code }} - {{ $vehicle->brand }} {{ $vehicle->model }} ({{ $vehicle->department->department_code ?? 'No Department' }}){{ $under ? ' - Under Repair' : '' }}
                         </option>
                     @endforeach
@@ -158,11 +161,12 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Fuel Type</label>
-                    <select name="fuel_type" class="form-select" required>
+                    <select id="fuel_type_display" class="form-select" disabled>
                         <option value="">Select fuel type</option>
                         <option value="diesel" {{ old('fuel_type') == 'diesel' ? 'selected' : '' }}>Diesel</option>
                         <option value="gasoline" {{ old('fuel_type') == 'gasoline' ? 'selected' : '' }}>Gasoline</option>
                     </select>
+                    <input type="hidden" name="fuel_type" id="fuel_type" value="{{ old('fuel_type') }}">
                 </div>
             </div>
 
@@ -188,6 +192,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const startInput = document.querySelector('input[name="start_odometer"]');
     const endInput = document.querySelector('input[name="end_odometer"]');
     const distanceDisplay = document.getElementById('distance_display');
+    const vehicleSelect = document.querySelector('select[name="vehicle_id"]');
+    const fuelTypeDisplay = document.getElementById('fuel_type_display');
+    const fuelTypeHidden = document.getElementById('fuel_type');
 
     function updateDistance() {
         const start = parseInt(startInput.value, 10);
@@ -199,8 +206,19 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    function syncFuelType() {
+        if (!vehicleSelect || !fuelTypeDisplay || !fuelTypeHidden) return;
+        const selectedOption = vehicleSelect.options[vehicleSelect.selectedIndex];
+        const fuelType = selectedOption ? selectedOption.getAttribute('data-fuel-type') : '';
+        fuelTypeDisplay.value = fuelType || '';
+        fuelTypeHidden.value = fuelType || '';
+    }
+
     startInput && startInput.addEventListener('input', updateDistance);
     endInput && endInput.addEventListener('input', updateDistance);
+    vehicleSelect && vehicleSelect.addEventListener('change', syncFuelType);
+
+    syncFuelType();
 });
 </script>
 @endsection

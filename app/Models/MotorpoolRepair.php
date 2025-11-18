@@ -11,7 +11,7 @@ class MotorpoolRepair extends Model
 
     protected $fillable = [
         'vehicle_id',
-        'issue_description',
+        'action_taken',
         'status',
         'date_received',
         'estimated_completion_date',
