@@ -91,6 +91,7 @@
                 <select name="status" id="status" class="form-select" required>
                     <option value="under-repair" {{ old('status', $motorpoolRepair->status) === 'under-repair' ? 'selected' : '' }}>Under Repair</option>
                     <option value="released" {{ old('status', $motorpoolRepair->status) === 'released' ? 'selected' : '' }}>Released</option>
+                    <option value="unserviceable" {{ old('status', $motorpoolRepair->status) === 'unserviceable' ? 'selected' : '' }}>Unserviceable</option>
                 </select>
                 @error('status')
                     <div class="text-danger small mt-1">{{ $message }}</div>

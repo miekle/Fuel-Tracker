@@ -74,29 +74,20 @@
                 <input type="text" name="supplier" class="form-control" required>
             </div>
 
-            <div class="row mb-3">
-                <div class="col-md-6">
-                    <label class="form-label">Department</label>
-                    <select name="department_id" class="form-select" required>
-                        <option value="">-- Select Department --</option>
-                        @foreach($departments as $department)
-                            <option value="{{ $department->id }}" {{ old('department_id') == $department->id ? 'selected' : '' }}>
-                                {{ $department->department_code }} - {{ $department->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('department_id')
-                        <div class="text-danger small mt-1">{{ $message }}</div>
-                    @enderror
-                </div>
-                <div class="col-md-6 d-flex align-items-end">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="shared_across_departments" value="1" id="sharedCheckbox" {{ old('shared_across_departments') ? 'checked' : '' }}>
-                        <label class="form-check-label" for="sharedCheckbox">
-                            Shared across departments (CMO)
-                        </label>
-                    </div>
-                </div>
+            <div class="mb-3">
+                <label class="form-label">Department</label>
+                <select name="department_id" class="form-select" required>
+                    <option value="">-- Select Department --</option>
+                    @foreach($departments as $department)
+                        <option value="{{ $department->id }}" {{ old('department_id') == $department->id ? 'selected' : '' }}>
+                            {{ $department->department_code }} - {{ $department->name }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('department_id')
+                    <div class="text-danger small mt-1">{{ $message }}</div>
+                @enderror
+                <div class="form-text">Selecting CMO automatically shares the PO with all departments.</div>
             </div>
 
             <hr>

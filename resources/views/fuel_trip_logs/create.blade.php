@@ -77,7 +77,7 @@
                         <option
                             value="{{ $allocation->id }}"
                             data-price-per-liter="{{ $allocation->price_per_liter }}"
-                            data-fuel-type="{{ $allocation->fuel_type }}"
+                            data-fuel-type="{{ strtolower($allocation->fuel_type) }}"
                             data-remaining-liters="{{ $allocation->remaining_liters }}"
                             data-po-number="{{ $allocation->purchaseOrder->purchase_order_number }}"
                             data-po-department="{{ $allocation->purchaseOrder->department->department_code ?? 'N/A' }}"
@@ -109,12 +109,17 @@
                 <select name="vehicle_id" class="form-select" required>
                     <option value="">-- Select Vehicle --</option>
                     @foreach($vehicles as $vehicle)
-                        @php $under = $vehicle->is_under_repair; @endphp
+                        @php
+                            $under = $vehicle->is_under_repair;
+                            $vehicleFuel = strtolower($vehicle->fuel_type);
+                        @endphp
                         <option value="{{ $vehicle->id }}"
-                                data-fuel-type="{{ $vehicle->fuel_type }}"
+                                data-fuel-type="{{ $vehicleFuel }}"
                                 {{ old('vehicle_id') == $vehicle->id ? 'selected' : '' }}
                                 {{ $under ? 'disabled' : '' }}>
-                            {{ $vehicle->vehicle_code }} - {{ $vehicle->brand }} {{ $vehicle->model }} ({{ $vehicle->department->department_code ?? 'No Department' }}){{ $under ? ' - Under Repair' : '' }}
+                            {{ $vehicle->vehicle_code }} - {{ $vehicle->brand }} {{ $vehicle->model }}
+                            ({{ $vehicle->department->department_code ?? 'No Department' }})
+                            [Fuel: {{ strtoupper($vehicleFuel) }}]{{ $under ? ' - Under Repair' : '' }}
                         </option>
                     @endforeach
                 </select>
@@ -184,10 +189,13 @@
                     <label class="form-label">Fuel Type</label>
                     <select id="fuel_type_display" class="form-select" disabled>
                         <option value="">Select fuel type</option>
-                        <option value="diesel" {{ old('fuel_type') == 'diesel' ? 'selected' : '' }}>Diesel</option>
-                        <option value="gasoline" {{ old('fuel_type') == 'gasoline' ? 'selected' : '' }}>Gasoline</option>
+                        <option value="diesel" {{ strtolower(old('fuel_type')) == 'diesel' ? 'selected' : '' }}>Diesel</option>
+                        <option value="gasoline" {{ strtolower(old('fuel_type')) == 'gasoline' ? 'selected' : '' }}>Gasoline</option>
                     </select>
-                    <input type="hidden" name="fuel_type" id="fuel_type" value="{{ old('fuel_type') }}">
+                    <input type="hidden" name="fuel_type" id="fuel_type" value="{{ old('fuel_type') ? strtolower(old('fuel_type')) : '' }}">
+                    @error('fuel_type')
+                        <div class="text-danger small mt-1">{{ $message }}</div>
+                    @enderror
                 </div>
             </div>
 
@@ -232,12 +240,27 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    function setFuelType(type) {
+        const normalized = (type || '').toLowerCase();
+        if (fuelTypeDisplay) {
+            fuelTypeDisplay.value = normalized || '';
+        }
+        if (fuelTypeHidden) {
+            fuelTypeHidden.value = normalized;
+        }
+    }
+
     function syncFuelType() {
         if (!vehicleSelect || !fuelTypeDisplay || !fuelTypeHidden) return;
         const selectedOption = vehicleSelect.options[vehicleSelect.selectedIndex];
-        const fuelType = selectedOption ? selectedOption.getAttribute('data-fuel-type') : '';
-        fuelTypeDisplay.value = fuelType || '';
-        fuelTypeHidden.value = fuelType || '';
+        if (selectedOption && selectedOption.value) {
+            const fuelType = selectedOption.getAttribute('data-fuel-type') || '';
+            setFuelType(fuelType);
+        } else if (fuelTypeHidden && fuelTypeHidden.value) {
+            setFuelType(fuelTypeHidden.value);
+        } else {
+            setFuelType('');
+        }
         updatePurchaseOrderDetails();
     }
 
@@ -258,8 +281,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const poNumber = option.dataset.poNumber ?? '';
         poHint.innerText = `PO ${poNumber} (${dept}) • Remaining: ${remaining} L • ₱${price.toFixed(2)}/L`;
 
-        const poFuelType = option.dataset.fuelType ?? '';
-        const vehicleFuel = fuelTypeHidden ? fuelTypeHidden.value : '';
+        const poFuelType = (option.dataset.fuelType ?? '').toLowerCase();
+        const vehicleFuel = (fuelTypeHidden ? fuelTypeHidden.value : '').toLowerCase();
         if (poFuelType && vehicleFuel && poFuelType.toLowerCase() !== vehicleFuel.toLowerCase()) {
             poWarning.classList.remove('d-none');
             purchaseOrderSelect.setCustomValidity('Fuel type mismatch');

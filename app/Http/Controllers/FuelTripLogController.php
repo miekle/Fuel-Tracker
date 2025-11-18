@@ -52,6 +52,10 @@ class FuelTripLogController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->filled('fuel_type')) {
+            $request->merge(['fuel_type' => strtolower($request->fuel_type)]);
+        }
+
         $request->validate([
             'vehicle_id' => 'required|exists:vehicles,id',
             'driver_id' => 'required|exists:drivers,id',
@@ -169,6 +173,10 @@ class FuelTripLogController extends Controller
 
         if ($user->role !== 'staff' || $log->recorded_by !== $user->id || $log->status !== 'pending') {
             abort(403, 'Unauthorized staff update.');
+        }
+
+        if ($request->filled('fuel_type')) {
+            $request->merge(['fuel_type' => strtolower($request->fuel_type)]);
         }
 
         $request->validate([

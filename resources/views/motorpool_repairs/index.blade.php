@@ -108,6 +108,8 @@
                     <th>Date Received</th>
                     <th>Estimated Completion</th>
                     <th>Date of Release</th>
+                    <th>Date Encoded</th>
+                    <th>Time Encoded</th>
                     <th>Recorded By</th>
                     <th>Status</th>
                     @role('motorpool|admin')<th>Action</th>@endrole
@@ -125,9 +127,18 @@
                     <td>{{ $repair->date_received->format('M d, Y H:i') }}</td>
                     <td>{{ $repair->estimated_completion_date?->format('M d, Y') ?? 'N/A' }}</td>
                     <td>{{ $repair->date_of_release?->format('M d, Y H:i') ?? 'N/A' }}</td>
+                    <td>{{ $repair->created_at?->format('M d, Y') ?? 'N/A' }}</td>
+                    <td>{{ $repair->created_at?->format('h:i A') ?? 'N/A' }}</td>
                     <td>{{ $repair->recorder->first_name ?? '' }} {{ $repair->recorder->last_name ?? '' }}</td>
                     <td>
-                        <span class="badge bg-{{ $repair->status === 'released' ? 'success' : 'warning' }}">
+                        @php
+                            $statusClass = match($repair->status) {
+                                'released' => 'success',
+                                'unserviceable' => 'danger',
+                                default => 'warning'
+                            };
+                        @endphp
+                        <span class="badge bg-{{ $statusClass }}">
                             {{ ucfirst(str_replace('-', ' ', $repair->status)) }}
                         </span>
                     </td>
@@ -164,6 +175,7 @@
                                     <select name="status" id="status-{{ $repair->id }}" class="form-select" required>
                                         <option value="under-repair" {{ $repair->status === 'under-repair' ? 'selected' : '' }}>Under Repair</option>
                                         <option value="released" {{ $repair->status === 'released' ? 'selected' : '' }}>Released</option>
+                                        <option value="unserviceable" {{ $repair->status === 'unserviceable' ? 'selected' : '' }}>Unserviceable</option>
                                     </select>
 
                                     <label for="date_of_release-{{ $repair->id }}">Date of Release</label>

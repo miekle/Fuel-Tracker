@@ -101,7 +101,7 @@
                     <th>PO Date</th>
                     <th>Supplier</th>
                     <th>Department</th>
-                    <th>Shared?</th>
+                    <th>Visibility</th>
                     <th>Total Liters</th>
                     <th>Remaining Liters</th>
                     <th>Allocations</th>
@@ -118,9 +118,11 @@
                     <td>{{ $po->supplier }}</td>
                     <td>{{ $po->department->department_code ?? '—' }}</td>
                     <td>
-                        <span class="badge {{ $po->shared_across_departments ? 'bg-success' : 'bg-secondary' }}">
-                            {{ $po->shared_across_departments ? 'Yes' : 'No' }}
-                        </span>
+                        @if($po->shared_across_departments)
+                            <span class="badge bg-success">CMO (All Depts)</span>
+                        @else
+                            <span class="badge bg-secondary">Department Only</span>
+                        @endif
                     </td>
                     <td>{{ number_format($po->liters, 2) }} L</td>
                     <td>{{ number_format($po->remaining_liters_safe, 2) }} L</td>

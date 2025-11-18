@@ -7,13 +7,24 @@ use App\Models\FuelTripLog;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderAllocation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class PurchaseOrderController extends Controller
 {
     public function index()
     {
-        $purchaseOrders = PurchaseOrder::with(['allocations', 'department'])->latest()->get();
+        $user = Auth::user();
+
+        $purchaseOrders = PurchaseOrder::with(['allocations', 'department'])
+            ->latest()
+            ->when(!($user->hasRole('admin') || $user->hasRole('accountant')), function ($query) use ($user) {
+                $query->where(function ($q) use ($user) {
+                    $q->where('department_id', $user->assigned_department_id)
+                      ->orWhere('shared_across_departments', true);
+                });
+            })
+            ->get();
 
         return view('purchase_orders.index', compact('purchaseOrders'));
     }
@@ -31,7 +42,6 @@ class PurchaseOrderController extends Controller
             'purchase_order_date'   => 'required|date',
             'supplier'              => 'required|string|max:255',
             'department_id'         => 'required|exists:departments,id',
-            'shared_across_departments' => 'sometimes|boolean',
             'purpose'               => 'nullable|string|max:500',
             'category'              => 'nullable|string|max:255',
             'remarks'               => 'nullable|string|max:500',
@@ -43,6 +53,9 @@ class PurchaseOrderController extends Controller
             'allocation_price_per_liter.*' => 'required|numeric|min:0',
         ]);
 
+        $department = Department::findOrFail($validated['department_id']);
+        $isShared = $this->departmentIsCmo($department);
+
         $allocations = $this->buildAllocationPayload($request);
         $totalLiters = $allocations->sum('liters');
         $poAttributes = [
@@ -50,7 +63,7 @@ class PurchaseOrderController extends Controller
             'purchase_order_date' => $validated['purchase_order_date'],
             'supplier' => $validated['supplier'],
             'department_id' => $validated['department_id'],
-            'shared_across_departments' => $request->boolean('shared_across_departments'),
+            'shared_across_departments' => $isShared,
             'purpose' => $validated['purpose'] ?? null,
             'category' => $validated['category'] ?? null,
             'remarks' => $validated['remarks'] ?? null,
@@ -87,7 +100,6 @@ class PurchaseOrderController extends Controller
             'purchase_order_date'   => 'required|date',
             'supplier'              => 'required|string|max:255',
             'department_id'         => 'required|exists:departments,id',
-            'shared_across_departments' => 'sometimes|boolean',
             'purpose'               => 'nullable|string|max:500',
             'category'              => 'nullable|string|max:255',
             'remarks'               => 'nullable|string|max:500',
@@ -101,16 +113,19 @@ class PurchaseOrderController extends Controller
             'allocation_price_per_liter.*' => 'required|numeric|min:0',
         ]);
 
+        $department = Department::findOrFail($validated['department_id']);
+        $isShared = $this->departmentIsCmo($department);
+
         $allocations = $this->buildAllocationPayload($request, $request->allocation_id);
         $totalLiters = $allocations->sum('liters');
 
-        DB::transaction(function () use ($purchaseOrder, $validated, $allocations, $totalLiters, $request) {
+        DB::transaction(function () use ($purchaseOrder, $validated, $allocations, $totalLiters, $isShared) {
             $poAttributes = [
                 'purchase_order_number' => $validated['purchase_order_number'],
                 'purchase_order_date' => $validated['purchase_order_date'],
                 'supplier' => $validated['supplier'],
                 'department_id' => $validated['department_id'],
-                'shared_across_departments' => $request->boolean('shared_across_departments'),
+                'shared_across_departments' => $isShared,
                 'purpose' => $validated['purpose'] ?? null,
                 'category' => $validated['category'] ?? null,
                 'remarks' => $validated['remarks'] ?? null,
@@ -193,5 +208,10 @@ class PurchaseOrderController extends Controller
                 'price_per_liter' => (float)($prices[$index] ?? 0),
             ];
         });
+    }
+
+    protected function departmentIsCmo(Department $department): bool
+    {
+        return strcasecmp($department->department_code ?? '', 'CMO') === 0;
     }
 }

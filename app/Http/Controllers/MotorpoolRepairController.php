@@ -84,7 +84,7 @@ class MotorpoolRepairController extends Controller
         $request->validate([
             'vehicle_id' => 'required|exists:vehicles,id',
             'action_taken' => 'required|string|max:255',
-            'status' => 'required|in:under-repair,released',
+            'status' => 'required|in:under-repair,released,unserviceable',
             'date_received' => 'required|date',
             'estimated_completion_date' => [
                 'nullable',
@@ -137,7 +137,7 @@ class MotorpoolRepairController extends Controller
         }
         
         $request->validate([
-            'status' => 'required|in:under-repair,released',
+            'status' => 'required|in:under-repair,released,unserviceable',
             'date_of_release' => 'nullable|date',
         ]);
 
