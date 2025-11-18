@@ -81,16 +81,38 @@
                 </div>
             @elseif(Auth::user()->hasRole('staff') && $log->status == 'pending')
                 <div class="mb-3">
-                    <label class="form-label">Purchase Order</label>
-                    <select name="purchase_order_id" class="form-select" required>
-                        @foreach($purchaseOrders as $purchaseOrder)
-                            <option value="{{ $purchaseOrder->id }}" {{ $log->purchase_order_id == $purchaseOrder->id ? 'selected' : '' }}>
-                                {{ $purchaseOrder->purchase_order_number }}
-                                - {{ \Carbon\Carbon::parse($purchaseOrder->purchase_order_date)->format('F d, Y') }}
-                                (Remaining: {{ $purchaseOrder->remaining_liters }} L)
+                    <label class="form-label">Purchase Order Allocation</label>
+                    <select name="purchase_order_allocation_id" class="form-select" id="purchase_order_allocation_id" required>
+                        <option value="">-- Select Purchase Order Allocation --</option>
+                        @foreach($purchaseOrderAllocations as $allocation)
+                            <option
+                                value="{{ $allocation->id }}"
+                                data-price-per-liter="{{ $allocation->price_per_liter }}"
+                                data-fuel-type="{{ $allocation->fuel_type }}"
+                                data-remaining-liters="{{ $allocation->remaining_liters }}"
+                                data-po-number="{{ $allocation->purchaseOrder->purchase_order_number }}"
+                                data-po-department="{{ $allocation->purchaseOrder->department->department_code ?? 'N/A' }}"
+                                {{ (old('purchase_order_allocation_id', $log->purchase_order_allocation_id) == $allocation->id) ? 'selected' : '' }}
+                            >
+                                PO #{{ $allocation->purchaseOrder->purchase_order_number }}
+                                - {{ ucfirst($allocation->fuel_type) }}
+                                | Remaining: {{ number_format($allocation->remaining_liters, 2) }} L
+                                | ₱{{ number_format($allocation->price_per_liter, 2) }}/L
                             </option>
                         @endforeach
                     </select>
+                    <div class="form-text" id="po-remaining-hint"></div>
+                    <div class="form-text text-danger d-none" id="po-fuel-warning">
+                        Selected vehicle fuel type does not match this purchase order allocation.
+                    </div>
+                    @error('purchase_order_allocation_id')
+                        <div class="text-danger small mt-1">{{ $message }}</div>
+                    @enderror
+                    @if($purchaseOrderAllocations->isEmpty())
+                        <div class="alert alert-warning mt-2">
+                            No available purchase orders for your department at the moment.
+                        </div>
+                    @endif
                 </div>
 
                 <div class="mb-3">
@@ -109,7 +131,10 @@
                     <select name="vehicle_id" class="form-select" required>
                         @foreach($vehicles as $vehicle)
                             @php $under = $vehicle->is_under_repair; @endphp
-                            <option value="{{ $vehicle->id }}" {{ $log->vehicle_id == $vehicle->id ? 'selected' : '' }} {{ $under && $log->vehicle_id != $vehicle->id ? 'disabled' : '' }}>
+                            <option value="{{ $vehicle->id }}"
+                                    data-fuel-type="{{ $vehicle->fuel_type }}"
+                                    {{ $log->vehicle_id == $vehicle->id ? 'selected' : '' }}
+                                    {{ $under && $log->vehicle_id != $vehicle->id ? 'disabled' : '' }}>
                                 {{ $vehicle->vehicle_code }} - {{ $vehicle->name }} ({{ $vehicle->department->department_code ?? 'No Dept' }}){{ $under ? ' - Under Repair' : '' }}
                             </option>
                         @endforeach
@@ -154,18 +179,19 @@
                 <div class="row mb-3">
                     <div class="col-md-4">
                         <label class="form-label">Liters</label>
-                        <input type="number" name="liters" step="0.01" value="{{ $log->liters }}" class="form-control" required>
+                        <input type="number" name="liters" id="liters-input" step="0.01" value="{{ $log->liters }}" class="form-control" required>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">Amount</label>
-                        <input type="number" name="amount" step="0.01" value="{{ $log->amount }}" class="form-control" required>
+                        <input type="number" name="amount" id="amount-input" step="0.01" value="{{ $log->amount }}" class="form-control" readonly>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label">Fuel Type</label>
-                        <select name="fuel_type" class="form-select" required>
+                        <select id="fuel_type_display" class="form-select" disabled>
                             <option value="diesel" {{ $log->fuel_type == 'diesel' ? 'selected' : '' }}>Diesel</option>
                             <option value="gasoline" {{ $log->fuel_type == 'gasoline' ? 'selected' : '' }}>Gasoline</option>
                         </select>
+                        <input type="hidden" name="fuel_type" id="fuel_type" value="{{ $log->fuel_type }}">
                     </div>
                 </div>
             @else
@@ -191,10 +217,18 @@ document.addEventListener('DOMContentLoaded', function() {
     const startInput = document.querySelector('input[name="start_odometer"]');
     const endInput = document.querySelector('input[name="end_odometer"]');
     const distanceDisplay = document.getElementById('distance_display');
+    const vehicleSelect = document.querySelector('select[name="vehicle_id"]');
+    const fuelTypeDisplay = document.getElementById('fuel_type_display');
+    const fuelTypeHidden = document.getElementById('fuel_type');
+    const purchaseOrderSelect = document.getElementById('purchase_order_allocation_id');
+    const litersInput = document.getElementById('liters-input');
+    const amountInput = document.getElementById('amount-input');
+    const poHint = document.getElementById('po-remaining-hint');
+    const poWarning = document.getElementById('po-fuel-warning');
 
     function updateDistance() {
-        const start = parseInt(startInput.value, 10);
-        const end = parseInt(endInput.value, 10);
+        const start = parseInt(startInput?.value ?? '', 10);
+        const end = parseInt(endInput?.value ?? '', 10);
         if (!isNaN(start) && !isNaN(end) && end >= start) {
             distanceDisplay.value = (end - start) + ' km';
         } else {
@@ -202,9 +236,65 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    function syncFuelType() {
+        if (!vehicleSelect || !fuelTypeDisplay || !fuelTypeHidden) return;
+        const selectedOption = vehicleSelect.options[vehicleSelect.selectedIndex];
+        const fuelType = selectedOption ? selectedOption.getAttribute('data-fuel-type') : fuelTypeHidden.value;
+        fuelTypeDisplay.value = fuelType || '';
+        fuelTypeHidden.value = fuelType || '';
+        updatePurchaseOrderDetails();
+    }
+
+    function updatePurchaseOrderDetails() {
+        if (!purchaseOrderSelect) return;
+        const option = purchaseOrderSelect.options[purchaseOrderSelect.selectedIndex];
+        if (!option || !option.value) {
+            poHint.innerText = '';
+            poWarning.classList.add('d-none');
+            purchaseOrderSelect.setCustomValidity('');
+            updateAmount();
+            return;
+        }
+
+        const price = parseFloat(option.dataset.pricePerLiter ?? 0);
+        const remaining = option.dataset.remainingLiters ?? '';
+        const dept = option.dataset.poDepartment ?? '';
+        const poNumber = option.dataset.poNumber ?? '';
+        poHint.innerText = `PO ${poNumber} (${dept}) • Remaining: ${remaining} L • ₱${price.toFixed(2)}/L`;
+
+        const poFuelType = option.dataset.fuelType ?? '';
+        const vehicleFuel = fuelTypeHidden ? fuelTypeHidden.value : '';
+        if (poFuelType && vehicleFuel && poFuelType.toLowerCase() !== vehicleFuel.toLowerCase()) {
+            poWarning.classList.remove('d-none');
+            purchaseOrderSelect.setCustomValidity('Fuel type mismatch');
+        } else {
+            poWarning.classList.add('d-none');
+            purchaseOrderSelect.setCustomValidity('');
+        }
+        updateAmount();
+    }
+
+    function updateAmount() {
+        if (!amountInput || !litersInput || !purchaseOrderSelect) return;
+        const liters = parseFloat(litersInput.value || 0);
+        const option = purchaseOrderSelect.options[purchaseOrderSelect.selectedIndex];
+        const price = option ? parseFloat(option.dataset.pricePerLiter || 0) : 0;
+        if (liters > 0 && price > 0) {
+            amountInput.value = (liters * price).toFixed(2);
+        } else {
+            amountInput.value = '';
+        }
+    }
+
     updateDistance();
+    syncFuelType();
+    updatePurchaseOrderDetails();
+
     startInput && startInput.addEventListener('input', updateDistance);
     endInput && endInput.addEventListener('input', updateDistance);
+    vehicleSelect && vehicleSelect.addEventListener('change', syncFuelType);
+    purchaseOrderSelect && purchaseOrderSelect.addEventListener('change', updatePurchaseOrderDetails);
+    litersInput && litersInput.addEventListener('input', updateAmount);
 });
 </script>
 

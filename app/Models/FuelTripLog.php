@@ -13,6 +13,7 @@ class FuelTripLog extends Model
         'trip_ticket_number',
         'delivery_receipt_number',
         'purchase_order_id',
+        'purchase_order_allocation_id',
         'vehicle_id',
         'driver_id',
         'recorded_by',
@@ -57,6 +58,11 @@ class FuelTripLog extends Model
     public function purchaseOrder()
     {
         return $this->belongsTo(PurchaseOrder::class, 'purchase_order_id');
+    }
+
+    public function purchaseOrderAllocation()
+    {
+        return $this->belongsTo(PurchaseOrderAllocation::class);
     }
 
 }

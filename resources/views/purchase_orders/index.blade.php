@@ -100,11 +100,11 @@
                     <th>PO Number</th>
                     <th>PO Date</th>
                     <th>Supplier</th>
-                    <th>Fuel Type</th>
-                    <th>Initial Liters</th>
+                    <th>Department</th>
+                    <th>Shared?</th>
+                    <th>Total Liters</th>
                     <th>Remaining Liters</th>
-                    <th>Price Per Liter</th>
-                    <th>Total Amount</th>
+                    <th>Allocations</th>
                     <th>Purpose</th>
                     <th>Category</th>
                     <th>Remarks</th>
@@ -116,11 +116,30 @@
                     <td>{{ $po->purchase_order_number }}</td>
                     <td>{{ \Carbon\Carbon::parse($po->purchase_order_date)->format('F d, Y') }}</td>
                     <td>{{ $po->supplier }}</td>
-                    <td>{{ $po->fuel_type }}</td>
-                    <td>{{ number_format($po->liters, 2) }}</td>
-                    <td>{{ number_format($po->remaining_liters ?? $po->liters, 2) }}</td>
-                    <td>₱{{ number_format($po->price_per_liter, 2) }}</td>
-                    <td>₱{{ number_format($po->liters * $po->price_per_liter, 2) }}</td>
+                    <td>{{ $po->department->department_code ?? '—' }}</td>
+                    <td>
+                        <span class="badge {{ $po->shared_across_departments ? 'bg-success' : 'bg-secondary' }}">
+                            {{ $po->shared_across_departments ? 'Yes' : 'No' }}
+                        </span>
+                    </td>
+                    <td>{{ number_format($po->liters, 2) }} L</td>
+                    <td>{{ number_format($po->remaining_liters_safe, 2) }} L</td>
+                    <td class="text-start">
+                        @if($po->allocations->isEmpty())
+                            <em>No allocations</em>
+                        @else
+                            <ul class="mb-0 ps-3">
+                                @foreach($po->allocations as $allocation)
+                                    <li>
+                                        {{ ucfirst($allocation->fuel_type) }}:
+                                        {{ number_format($allocation->liters, 2) }} L total,
+                                        {{ number_format($allocation->remaining_liters, 2) }} L left
+                                        @ ₱{{ number_format($allocation->price_per_liter, 2) }}
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </td>
                     <td>{{ $po->purpose ?? '—' }}</td>
                     <td>{{ $po->category ?? '—' }}</td>
                     <td>{{ $po->remarks ?? '—' }}</td>

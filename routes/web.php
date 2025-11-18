@@ -54,7 +54,12 @@ Route::middleware(['auth'])->group(function () {
     Route::middleware('role:admin|staff')->group(function () {
         Route::get('purchase-orders/create', [PurchaseOrderController::class, 'create'])->name('purchase_orders.create');
         Route::post('purchase-orders', [PurchaseOrderController::class, 'store'])->name('purchase_orders.store');
+        Route::get('purchase-orders/{purchaseOrder}/edit', [PurchaseOrderController::class, 'edit'])->name('purchase_orders.edit');
+        Route::put('purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'update'])->name('purchase_orders.update');
     });
+    Route::delete('purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'destroy'])
+        ->middleware('role:admin')
+        ->name('purchase_orders.destroy');
 
     // Fuel Trip Logs
     Route::get('fuel-trip-logs', [FuelTripLogController::class, 'index'])->name('fuel_trip_logs.index');

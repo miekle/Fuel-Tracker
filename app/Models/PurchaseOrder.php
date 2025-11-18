@@ -20,6 +20,8 @@ class PurchaseOrder extends Model
         'purpose',
         'category',
         'remarks',
+        'department_id',
+        'shared_across_departments',
     ];
 
     protected $casts = [
@@ -27,6 +29,7 @@ class PurchaseOrder extends Model
         'liters'             => 'decimal:2',
         'remaining_liters'   => 'decimal:2',
         'price_per_liter'    => 'decimal:2',
+        'shared_across_departments' => 'boolean',
     ];
 
     protected static function boot()
@@ -54,6 +57,30 @@ class PurchaseOrder extends Model
 
     public function getRemainingLitersSafeAttribute(): float
     {
+        if ($this->relationLoaded('allocations') && $this->allocations->isNotEmpty()) {
+            return (float)$this->allocations->sum('remaining_liters');
+        }
+
+        if ($this->allocations()->exists()) {
+            return (float)$this->allocations()->sum('remaining_liters');
+        }
+
         return (float)($this->remaining_liters ?? $this->liters ?? 0);
+    }
+
+    public function department()
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function allocations()
+    {
+        return $this->hasMany(PurchaseOrderAllocation::class);
+    }
+
+    public function syncRemainingLitersFromAllocations(): void
+    {
+        $total = $this->allocations()->sum('remaining_liters');
+        $this->update(['remaining_liters' => $total]);
     }
 }

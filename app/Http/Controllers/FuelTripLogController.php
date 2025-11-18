@@ -8,6 +8,7 @@ use App\Models\FuelTripLog;
 use App\Models\Driver;
 use App\Models\Vehicle;
 use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderAllocation;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 
@@ -32,7 +33,7 @@ class FuelTripLogController extends Controller
         $confirmedCount = (clone $base)->where('status', 'confirmed')->count();
 
         $logs = (clone $base)
-            ->with(['vehicle', 'driver', 'recorder.department', 'department', 'purchaseOrder'])
+            ->with(['vehicle', 'driver', 'recorder.department', 'department', 'purchaseOrder', 'purchaseOrderAllocation'])
             ->where('status', $status)
             ->latest()
             ->get();
@@ -44,14 +45,9 @@ class FuelTripLogController extends Controller
     {
         $vehicles = Vehicle::with(['department', 'latestRepair'])->get();
         $drivers = Driver::where('department_id', Auth::user()->assigned_department_id)->get();
-        $purchaseOrders = PurchaseOrder::where(function ($q) {
-                $q->whereNull('remaining_liters')
-                  ->orWhere('remaining_liters', '>', 0);
-            })
-            ->orderByDesc('purchase_order_date')
-            ->get();
+        $purchaseOrderAllocations = $this->availableAllocationsForUser(Auth::user());
 
-        return view('fuel_trip_logs.create', compact('vehicles', 'drivers', 'purchaseOrders'));
+        return view('fuel_trip_logs.create', compact('vehicles', 'drivers', 'purchaseOrderAllocations'));
     }
 
     public function store(Request $request)
@@ -64,27 +60,31 @@ class FuelTripLogController extends Controller
             'start_odometer' => 'nullable|integer|min:0',
             'end_odometer' => 'nullable|integer|min:0|gte:start_odometer',
             'liters' => 'required|numeric|min:1',
-            'amount' => 'required|numeric',
             'fuel_type' => 'required|in:diesel,gasoline',
             'place_visited' => 'required|string',
             'date_fueled' => 'required|date',
-            'purchase_order_id' => 'required|exists:purchase_orders,id',
+            'purchase_order_allocation_id' => 'required|exists:purchase_order_allocations,id',
         ]);
 
         $user = Auth::user();
         $timeDeparted = Carbon::createFromFormat('H:i', $request->time_departed)->format('H:i');
         $timeReturned = Carbon::createFromFormat('H:i', $request->time_returned)->format('H:i');
 
-        $purchaseOrder = PurchaseOrder::findOrFail($request->purchase_order_id);
+        $allocation = PurchaseOrderAllocation::with('purchaseOrder')->findOrFail($request->purchase_order_allocation_id);
+        $this->ensureAllocationVisibility($allocation, $user);
+
+        if (strtolower($request->fuel_type) !== strtolower($allocation->fuel_type)) {
+            return back()->withErrors(['fuel_type' => 'Selected vehicle fuel type does not match the purchase order allocation.'])->withInput();
+        }
+
+        if ($request->liters > $allocation->remaining_liters_safe) {
+            return back()->withErrors(['liters' => 'Requested liters exceed remaining liters in this Purchase Order allocation.'])->withInput();
+        }
 
         // Block under-repair vehicles
         $vehicle = Vehicle::with('latestRepair')->findOrFail($request->vehicle_id);
         if ($vehicle->is_under_repair) {
             return back()->withErrors(['vehicle_id' => 'Selected vehicle is currently under repair.'])->withInput();
-        }
-
-        if ($request->liters > $purchaseOrder->remaining_liters_safe) {
-            return back()->withErrors(['liters' => 'Requested liters exceed remaining liters in this Purchase Order.'])->withInput();
         }
 
         // Vehicle conflict
@@ -119,10 +119,13 @@ class FuelTripLogController extends Controller
             return back()->withErrors(['overlap' => 'This driver is already scheduled during that time.'])->withInput();
         }
 
+        $amount = round(((float)$request->liters) * (float)$allocation->price_per_liter, 2);
+
         FuelTripLog::create([
             'trip_ticket_number' => $request->trip_ticket_number,
             'delivery_receipt_number' => $request->delivery_receipt_number,
-            'purchase_order_id' => $request->purchase_order_id,
+            'purchase_order_id' => $allocation->purchase_order_id,
+            'purchase_order_allocation_id' => $allocation->id,
             'vehicle_id' => $request->vehicle_id,
             'driver_id' => $request->driver_id,
             'recorded_by' => $user->id,
@@ -131,8 +134,8 @@ class FuelTripLogController extends Controller
             'start_odometer' => $request->start_odometer,
             'end_odometer' => $request->end_odometer,
             'liters' => $request->liters,
-            'amount' => $request->amount,
-            'fuel_type' => $request->fuel_type,
+            'amount' => $amount,
+            'fuel_type' => $allocation->fuel_type,
             'place_visited' => $request->place_visited,
             'date_fueled' => $request->date_fueled,
             'department_id' => $user->assigned_department_id,
@@ -146,17 +149,13 @@ class FuelTripLogController extends Controller
         $user = Auth::user();
 
         if ($user->role === 'staff' && $log->status === 'pending' && $log->recorded_by === $user->id) {
+            $allocations = $this->availableAllocationsForUser($user, $log->purchase_order_allocation_id);
+
             return view('fuel_trip_logs.edit', [
                 'log' => $log,
                 'vehicles' => Vehicle::with(['department','latestRepair'])->get(),
                 'drivers' => Driver::all(),
-                'purchaseOrders' => PurchaseOrder::where(function ($q) use ($log) {
-                        $q->whereNull('remaining_liters')
-                          ->orWhere('remaining_liters', '>', 0)
-                          ->orWhere('id', $log->purchase_order_id);
-                    })
-                    ->orderByDesc('purchase_order_date')
-                    ->get(),
+                'purchaseOrderAllocations' => $allocations,
             ]);
         }
 
@@ -180,20 +179,24 @@ class FuelTripLogController extends Controller
             'start_odometer' => 'nullable|integer|min:0',
             'end_odometer' => 'nullable|integer|min:0|gte:start_odometer',
             'liters' => 'required|numeric|min:1',
-            'amount' => 'required|numeric',
             'fuel_type' => 'required|in:diesel,gasoline',
             'place_visited' => 'required',
             'date_fueled' => 'required|date',
-            'purchase_order_id' => 'required|exists:purchase_orders,id',
+            'purchase_order_allocation_id' => 'required|exists:purchase_order_allocations,id',
         ]);
 
         $timeDeparted = Carbon::createFromFormat('H:i', $request->time_departed)->format('H:i');
         $timeReturned = Carbon::createFromFormat('H:i', $request->time_returned)->format('H:i');
 
-        $purchaseOrder = PurchaseOrder::findOrFail($request->purchase_order_id);
+        $allocation = PurchaseOrderAllocation::with('purchaseOrder')->findOrFail($request->purchase_order_allocation_id);
+        $this->ensureAllocationVisibility($allocation, $user);
 
-        if ($request->liters > $purchaseOrder->remaining_liters_safe) {
-            return back()->withErrors(['liters' => 'Requested liters exceed remaining liters in this Purchase Order.'])->withInput();
+        if (strtolower($request->fuel_type) !== strtolower($allocation->fuel_type)) {
+            return back()->withErrors(['fuel_type' => 'Selected vehicle fuel type does not match the purchase order allocation.'])->withInput();
+        }
+
+        if ($request->liters > $allocation->remaining_liters_safe + ($log->status === 'confirmed' ? (float)$log->liters : 0)) {
+            return back()->withErrors(['liters' => 'Requested liters exceed remaining liters in this Purchase Order allocation.'])->withInput();
         }
 
         // Vehicle conflict (ignore current log)
@@ -230,17 +233,20 @@ class FuelTripLogController extends Controller
             return back()->withErrors(['overlap' => 'This driver is already scheduled during that time.'])->withInput();
         }
 
+        $amount = round(((float)$request->liters) * (float)$allocation->price_per_liter, 2);
+
         $log->update([
             'vehicle_id' => $request->vehicle_id,
             'driver_id' => $request->driver_id,
-            'purchase_order_id' => $request->purchase_order_id,
+            'purchase_order_id' => $allocation->purchase_order_id,
+            'purchase_order_allocation_id' => $allocation->id,
             'time_departed' => $timeDeparted,
             'time_returned' => $timeReturned,
             'start_odometer' => $request->start_odometer,
             'end_odometer' => $request->end_odometer,
             'liters' => $request->liters,
-            'amount' => $request->amount,
-            'fuel_type' => $request->fuel_type,
+            'amount' => $amount,
+            'fuel_type' => $allocation->fuel_type,
             'place_visited' => $request->place_visited,
             'date_fueled' => $request->date_fueled,
         ]);
@@ -269,15 +275,15 @@ class FuelTripLogController extends Controller
             'remarks' => $remarks,
         ]);
 
-        if ($log->purchase_order_id && $log->liters) {
-            $purchaseOrder = PurchaseOrder::find($log->purchase_order_id);
-            if ($purchaseOrder) {
+        if ($log->purchase_order_allocation_id && $log->liters) {
+            $allocation = PurchaseOrderAllocation::with('purchaseOrder')->find($log->purchase_order_allocation_id);
+            if ($allocation) {
                 if ($previousStatus !== 'confirmed' && $request->status === 'confirmed') {
-                    $purchaseOrder->decrementRemainingLiters((float)$log->liters);
+                    $allocation->decrementRemainingLiters((float)$log->liters);
                 }
 
                 if ($previousStatus === 'confirmed' && $request->status !== 'confirmed') {
-                    $purchaseOrder->incrementRemainingLiters((float)$log->liters);
+                    $allocation->incrementRemainingLiters((float)$log->liters);
                 }
             }
         }
@@ -294,7 +300,7 @@ class FuelTripLogController extends Controller
             $status = 'pending';
         }
 
-        $logs = FuelTripLog::with(['vehicle', 'driver', 'department', 'purchaseOrder'])
+        $logs = FuelTripLog::with(['vehicle', 'driver', 'department', 'purchaseOrder', 'purchaseOrderAllocation'])
             ->when($user->role === 'staff', function ($query) use ($user) {
                 return $query->whereHas('recorder', function ($q) use ($user) {
                     $q->where('assigned_department_id', $user->assigned_department_id);
@@ -326,7 +332,7 @@ class FuelTripLogController extends Controller
             $status = 'pending';
         }
 
-        $logs = FuelTripLog::with(['vehicle', 'driver', 'department', 'purchaseOrder'])
+        $logs = FuelTripLog::with(['vehicle', 'driver', 'department', 'purchaseOrder', 'purchaseOrderAllocation'])
             ->when($user->role === 'staff', function ($query) use ($user) {
                 $query->whereHas('recorder', fn($q) => $q->where('assigned_department_id', $user->assigned_department_id));
             })
@@ -341,5 +347,49 @@ class FuelTripLogController extends Controller
             ->setPaper('a4', 'landscape');
 
         return $pdf->download("fuel_trip_logs_{$status}_" . now()->format('Ymd_His') . '.pdf');
+    }
+
+    protected function availableAllocationsForUser($user, ?int $includeAllocationId = null)
+    {
+        $query = PurchaseOrderAllocation::with(['purchaseOrder.department'])
+            ->where('remaining_liters', '>', 0);
+
+        $query = $this->applyAllocationScope($query, $user);
+
+        $allocations = $query->orderByDesc('id')->get();
+
+        if ($includeAllocationId && !$allocations->contains('id', $includeAllocationId)) {
+            $extra = PurchaseOrderAllocation::with('purchaseOrder.department')->find($includeAllocationId);
+            if ($extra) {
+                $this->ensureAllocationVisibility($extra, $user);
+                $allocations->push($extra);
+            }
+        }
+
+        return $allocations;
+    }
+
+    protected function applyAllocationScope($query, $user)
+    {
+        return $query->whereHas('purchaseOrder', function ($poQuery) use ($user) {
+            if ($user->role === 'staff') {
+                $poQuery->where(function ($inner) use ($user) {
+                    $inner->where('department_id', $user->assigned_department_id)
+                          ->orWhere('shared_across_departments', true);
+                });
+            }
+        });
+    }
+
+    protected function ensureAllocationVisibility(PurchaseOrderAllocation $allocation, $user): void
+    {
+        $purchaseOrder = $allocation->purchaseOrder;
+
+        if ($user->role === 'staff' && $purchaseOrder) {
+            $isSameDepartment = $purchaseOrder->department_id === $user->assigned_department_id;
+            if (!$isSameDepartment && !$purchaseOrder->shared_across_departments) {
+                abort(403, 'You are not allowed to use this purchase order.');
+            }
+        }
     }
 }
