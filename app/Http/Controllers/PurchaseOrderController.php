@@ -57,6 +57,7 @@ class PurchaseOrderController extends Controller
         $isShared = $this->departmentIsCmo($department);
 
         $allocations = $this->buildAllocationPayload($request);
+        $this->validateUniqueFuelTypes($allocations);
         $totalLiters = $allocations->sum('liters');
         $poAttributes = [
             'purchase_order_number' => $validated['purchase_order_number'],
@@ -117,6 +118,7 @@ class PurchaseOrderController extends Controller
         $isShared = $this->departmentIsCmo($department);
 
         $allocations = $this->buildAllocationPayload($request, $request->allocation_id);
+        $this->validateUniqueFuelTypes($allocations);
         $totalLiters = $allocations->sum('liters');
 
         DB::transaction(function () use ($purchaseOrder, $validated, $allocations, $totalLiters, $isShared) {
@@ -213,5 +215,16 @@ class PurchaseOrderController extends Controller
     protected function departmentIsCmo(Department $department): bool
     {
         return strcasecmp($department->department_code ?? '', 'CMO') === 0;
+    }
+
+    protected function validateUniqueFuelTypes($allocations): void
+    {
+        $duplicates = $allocations->groupBy(fn($allocation) => strtolower($allocation['fuel_type']))
+            ->filter(fn($group) => $group->count() > 1)
+            ->keys();
+
+        if ($duplicates->isNotEmpty()) {
+            abort(422, 'Each purchase order can only have one allocation per fuel type.');
+        }
     }
 }

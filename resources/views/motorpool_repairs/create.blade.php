@@ -65,8 +65,12 @@
                 <select name="vehicle_id" id="vehicle_id" class="form-select" required>
                     <option value="">-- Select Vehicle --</option>
                     @foreach($vehicles as $vehicle)
-                        <option value="{{ $vehicle->id }}" {{ old('vehicle_id') == $vehicle->id ? 'selected' : '' }}>
+                        @php $under = $vehicle->is_under_repair; @endphp
+                        <option value="{{ $vehicle->id }}"
+                                {{ old('vehicle_id') == $vehicle->id ? 'selected' : '' }}
+                                {{ $under ? 'disabled' : '' }}>
                             {{ $vehicle->brand }} {{ $vehicle->model }} ({{ $vehicle->plate_number }})
+                            {{ $under ? '[Under Repair]' : '' }}
                         </option>
                     @endforeach
                 </select>

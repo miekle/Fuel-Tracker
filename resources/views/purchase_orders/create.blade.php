@@ -174,15 +174,63 @@ document.addEventListener('DOMContentLoaded', function () {
     const wrapper = document.getElementById('allocations-wrapper');
     const addBtn = document.getElementById('add-allocation');
 
+    const fuelOptions = ['diesel', 'gasoline'];
+
+    function currentFuelTypes() {
+        return Array.from(wrapper.querySelectorAll('select[name="allocation_fuel_type[]"]'))
+            .map(select => select.value.toLowerCase());
+    }
+
+    function refreshAddButtonState() {
+        const chosen = currentFuelTypes();
+        const remaining = fuelOptions.filter(ft => !chosen.includes(ft));
+        addBtn.disabled = remaining.length === 0;
+    }
+
+    function attachSelectHandler(select) {
+        select.addEventListener('change', function () {
+            const chosen = currentFuelTypes();
+            const counts = chosen.reduce((acc, type) => {
+                acc[type] = (acc[type] || 0) + 1;
+                return acc;
+            }, {});
+
+            if (counts[this.value.toLowerCase()] > 1) {
+                alert(`You can only have one ${this.value} allocation per PO.`);
+                const fallback = fuelOptions.find(ft => !chosen.includes(ft) || ft === this.value.toLowerCase());
+                this.value = fallback ? fallback : '';
+            }
+
+            refreshAddButtonState();
+        });
+    }
+
+    function attachRemoveHandler(button) {
+        button.addEventListener('click', function () {
+            const rows = wrapper.querySelectorAll('.allocation-row');
+            if (rows.length === 1) {
+                return;
+            }
+            button.closest('.allocation-row').remove();
+            refreshAddButtonState();
+        });
+    }
+
     addBtn.addEventListener('click', function () {
+        const chosen = currentFuelTypes();
+        const remaining = fuelOptions.filter(ft => !chosen.includes(ft));
+        if (remaining.length === 0) {
+            alert('Only one Diesel and one Gasoline allocation are allowed.');
+            return;
+        }
+
         const row = document.createElement('div');
         row.className = 'row g-3 allocation-row align-items-end';
         row.innerHTML = `
             <div class="col-md-4">
                 <label class="form-label">Fuel Type</label>
                 <select name="allocation_fuel_type[]" class="form-select" required>
-                    <option value="diesel">Diesel</option>
-                    <option value="gasoline">Gasoline</option>
+                    ${fuelOptions.map(option => `<option value="${option}">${option.charAt(0).toUpperCase() + option.slice(1)}</option>`).join('')}
                 </select>
             </div>
             <div class="col-md-4">
@@ -200,20 +248,17 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
         `;
         wrapper.appendChild(row);
+
+        const select = row.querySelector('select[name="allocation_fuel_type[]"]');
+        select.value = remaining[0];
+        attachSelectHandler(select);
         attachRemoveHandler(row.querySelector('.remove-allocation'));
+        refreshAddButtonState();
     });
 
-    function attachRemoveHandler(button) {
-        button.addEventListener('click', function () {
-            const rows = wrapper.querySelectorAll('.allocation-row');
-            if (rows.length === 1) {
-                return;
-            }
-            button.closest('.allocation-row').remove();
-        });
-    }
-
+    wrapper.querySelectorAll('select[name="allocation_fuel_type[]"]').forEach(attachSelectHandler);
     wrapper.querySelectorAll('.remove-allocation').forEach(btn => attachRemoveHandler(btn));
+    refreshAddButtonState();
 });
 </script>
 @endsection

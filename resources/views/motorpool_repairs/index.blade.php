@@ -108,8 +108,7 @@
                     <th>Date Received</th>
                     <th>Estimated Completion</th>
                     <th>Date of Release</th>
-                    <th>Date Encoded</th>
-                    <th>Time Encoded</th>
+                    <th>Date & Time Encoded</th>
                     <th>Recorded By</th>
                     <th>Status</th>
                     @role('motorpool|admin')<th>Action</th>@endrole
@@ -127,8 +126,7 @@
                     <td>{{ $repair->date_received->format('M d, Y H:i') }}</td>
                     <td>{{ $repair->estimated_completion_date?->format('M d, Y') ?? 'N/A' }}</td>
                     <td>{{ $repair->date_of_release?->format('M d, Y H:i') ?? 'N/A' }}</td>
-                    <td>{{ $repair->created_at?->format('M d, Y') ?? 'N/A' }}</td>
-                    <td>{{ $repair->created_at?->format('h:i A') ?? 'N/A' }}</td>
+                    <td>{{ $repair->created_at?->format('M d, Y h:i A') ?? 'N/A' }}</td>
                     <td>{{ $repair->recorder->first_name ?? '' }} {{ $repair->recorder->last_name ?? '' }}</td>
                     <td>
                         @php

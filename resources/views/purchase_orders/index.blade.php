@@ -102,7 +102,7 @@
                     <th>Supplier</th>
                     <th>Department</th>
                     <th>Visibility</th>
-                    <th>Total Liters</th>
+                    <th>Total Allocated Liters</th>
                     <th>Remaining Liters</th>
                     <th>Allocations</th>
                     <th>Purpose</th>
