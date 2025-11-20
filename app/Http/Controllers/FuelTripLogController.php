@@ -314,13 +314,20 @@ class FuelTripLogController extends Controller
                     $q->where('assigned_department_id', $user->assigned_department_id);
                 });
             })
+            ->when($request->filled('purchase_order_id'), function ($query) use ($request) {
+                $query->where('purchase_order_id', $request->purchase_order_id);
+            })
             ->where('status', $status)
             ->latest()
             ->get();
 
         $department = $user->department ?? null;
 
-        $pdf = Pdf::loadView('fuel_trip_logs.pdf', compact('logs', 'department'))
+        $pdf = Pdf::loadView('fuel_trip_logs.pdf', [
+                'logs' => $logs,
+                'department' => $department,
+                'summary' => $this->buildExportSummary($logs, $request->query('start_date'), $request->query('end_date'))
+            ])
             ->setPaper('a4', 'landscape');
 
         return $pdf->download("fuel_trip_logs_{$status}_" . now()->format('Ymd_His') . '.pdf');
@@ -346,12 +353,19 @@ class FuelTripLogController extends Controller
             })
             ->where('status', $status)
             ->whereBetween('date_fueled', [$request->start_date, $request->end_date])
+            ->when($request->filled('purchase_order_id'), function ($query) use ($request) {
+                $query->where('purchase_order_id', $request->purchase_order_id);
+            })
             ->latest()
             ->get();
 
         $department = $user->department ?? null;
 
-        $pdf = Pdf::loadView('fuel_trip_logs.pdf', compact('logs', 'department'))
+        $pdf = Pdf::loadView('fuel_trip_logs.pdf', [
+                'logs' => $logs,
+                'department' => $department,
+                'summary' => $this->buildExportSummary($logs, $request->start_date, $request->end_date)
+            ])
             ->setPaper('a4', 'landscape');
 
         return $pdf->download("fuel_trip_logs_{$status}_" . now()->format('Ymd_His') . '.pdf');
@@ -399,5 +413,68 @@ class FuelTripLogController extends Controller
                 abort(403, 'You are not allowed to use this purchase order.');
             }
         }
+    }
+
+    protected function buildExportSummary($logs, $startDate = null, $endDate = null): array
+    {
+        $allocations = $logs->pluck('purchaseOrderAllocation')->filter()->unique('id');
+        $grouped = $allocations->groupBy(fn ($allocation) => $allocation->purchase_order_id);
+
+        $fuelTotals = [
+            'gasoline' => ['liters' => 0, 'amount' => 0],
+            'diesel' => ['liters' => 0, 'amount' => 0],
+        ];
+
+        $poSummaries = $grouped->map(function ($allocationsForPo) use (&$fuelTotals, $startDate, $endDate) {
+            $po = $allocationsForPo->first()->purchaseOrder;
+
+            return $allocationsForPo->map(function ($allocation) use ($po, &$fuelTotals, $startDate, $endDate) {
+                $fuelType = strtolower($allocation->fuel_type);
+
+                $allLogs = FuelTripLog::where('purchase_order_allocation_id', $allocation->id)
+                    ->where('status', 'confirmed');
+
+                $previousLogs = (clone $allLogs);
+                if ($startDate) {
+                    $previousLogs->where('date_fueled', '<', $startDate);
+                }
+
+                $currentLogs = (clone $allLogs);
+                if ($startDate && $endDate) {
+                    $currentLogs->whereBetween('date_fueled', [$startDate, $endDate]);
+                }
+
+                $originalLiters = (float) $allocation->liters;
+                $previousLiters = $previousLogs->sum('liters');
+                $previousAmount = $previousLogs->sum('amount');
+                $currentLiters = $currentLogs->sum('liters');
+                $currentAmount = $currentLogs->sum('amount');
+                $remainingLiters = (float) $allocation->remaining_liters;
+                $remainingAmount = $remainingLiters * (float) $allocation->price_per_liter;
+
+                if (isset($fuelTotals[$fuelType])) {
+                    $fuelTotals[$fuelType]['liters'] += $currentLiters;
+                    $fuelTotals[$fuelType]['amount'] += $currentAmount;
+                }
+
+                return [
+                    'po_number' => $po->purchase_order_number,
+                    'fuel_type' => ucfirst($fuelType),
+                    'rows' => [
+                        ['label' => 'Original Allocation', 'liters' => $originalLiters, 'amount' => $originalLiters * (float) $allocation->price_per_liter],
+                        ['label' => 'Previous Balance', 'liters' => $previousLiters, 'amount' => $previousAmount],
+                        ['label' => 'Current Consumption', 'liters' => $currentLiters, 'amount' => $currentAmount],
+                        ['label' => 'Final Balance', 'liters' => $remainingLiters, 'amount' => $remainingAmount],
+                    ],
+                ];
+            });
+        });
+
+        return [
+            'po_summaries' => $poSummaries,
+            'fuel_totals' => $fuelTotals,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+        ];
     }
 }

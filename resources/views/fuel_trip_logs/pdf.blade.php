@@ -136,7 +136,7 @@
                 <th>Odometer (Start → End)</th>
                 <th>Distance</th>
                 <th>Route/Destination</th>
-                <th>Fuel Used</th>
+                <th>Fuel Consumption</th>
             </tr>
         </thead>
         <tbody>
@@ -165,7 +165,13 @@
                         @endif
                     </td>
                     <td>{{ $log->place_visited }}</td>
-                    <td>{{ ucfirst($log->fuel_type) }} {{ number_format($log->liters, 2) }}L / ₱{{ number_format($log->amount, 2) }}</td>
+                    <td>
+                        @if($log->status !== 'confirmed')
+                            Subject for Approval
+                        @else
+                            {{ ucfirst($log->fuel_type) }} {{ number_format($log->liters, 2) }}L / ₱{{ number_format($log->amount, 2) }}
+                        @endif
+                    </td>
                 </tr>
             @endforeach
         </tbody>
@@ -174,42 +180,46 @@
     <!-- Receipt-style Summary -->
     <div class="summary-container">
         <div class="summary-box">
-            <div class="summary-title">Summary by Purchase Order</div>
-            <table class="receipt-table">
-                <thead>
-                    <tr>
-                        <th>PO #</th>
-                        <th>Total Liters</th>
-                        <th>Trips</th>
-                        <th>Fuel Used</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($logs->groupBy(fn($log) => $log->purchaseOrder->purchase_order_number ?? 'N/A') as $poNumber => $poLogs)
-                        <tr>
-                            <td>{{ $poNumber }}</td>
-                            <td>{{ number_format($poLogs->sum('liters'), 2) }} L</td>
-                            <td>{{ $poLogs->count() }}</td>
-                            <td>₱{{ number_format($poLogs->sum('amount'), 2) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            @php
-                $overallTrips = $logs->count();
-                $overallLiters = $logs->sum('liters');
-                $overallAmount = $logs->sum('amount');
-            @endphp
+            <div class="summary-title">Summary by Purchase Order / Fuel Type</div>
+
+            @foreach ($summary['po_summaries'] as $poId => $fuelBlocks)
+                @foreach ($fuelBlocks as $block)
+                    <table class="receipt-table" style="margin-top:12px;">
+                        <thead>
+                            <tr>
+                                <th colspan="4">PO {{ $block['po_number'] }} — {{ $block['fuel_type'] }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($block['rows'] as $row)
+                                <tr>
+                                    <td>{{ $row['label'] }}</td>
+                                    <td>{{ number_format($row['liters'], 2) }} L</td>
+                                    <td colspan="2">₱{{ number_format($row['amount'], 2) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endforeach
+            @endforeach
+
             <div class="overall-summary">
+                <div class="summary-title" style="margin-bottom:4px;">Fuel Totals</div>
                 <table class="receipt-table" style="border-top: none;">
                     <tbody>
                         <tr>
-                            <td style="text-align:left;">Overall Trips</td>
-                            <td style="text-align:right;" colspan="3">{{ $overallTrips }}</td>
+                            <td style="text-align:left;">Gasoline Total</td>
+                            <td style="text-align:right;" colspan="3">
+                                {{ number_format($summary['fuel_totals']['gasoline']['liters'], 2) }} L /
+                                ₱{{ number_format($summary['fuel_totals']['gasoline']['amount'], 2) }}
+                            </td>
                         </tr>
                         <tr>
-                            <td style="text-align:left;">Overall Fuel Used</td>
-                            <td style="text-align:right;" colspan="3">{{ number_format($overallLiters, 2) }} L / ₱{{ number_format($overallAmount, 2) }}</td>
+                            <td style="text-align:left;">Diesel Total</td>
+                            <td style="text-align:right;" colspan="3">
+                                {{ number_format($summary['fuel_totals']['diesel']['liters'], 2) }} L /
+                                ₱{{ number_format($summary['fuel_totals']['diesel']['amount'], 2) }}
+                            </td>
                         </tr>
                     </tbody>
                 </table>
