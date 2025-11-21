@@ -22,10 +22,13 @@ class Vehicle extends Model
         'engine_number',
         'insurance_policy_number',
         'insurance_date',
-        'fuel_type',
         'vehicle_type',
         'department_id',
     ];
+
+    protected $with = ['fuelTypes'];
+
+    protected $appends = ['fuel_type_labels'];
 
     public function department()
     {
@@ -54,6 +57,11 @@ class Vehicle extends Model
         return $this->brand . ' ' . $this->model;
     }
 
+    public function fuelTypes()
+    {
+        return $this->hasMany(VehicleFuelType::class);
+    }
+
     /**
      * Repairs relationship
      */
@@ -77,6 +85,20 @@ class Vehicle extends Model
     {
         $latest = $this->relationLoaded('latestRepair') ? $this->latestRepair : $this->latestRepair()->first();
         return $latest && $latest->status === 'under-repair';
+    }
+
+    public function getFuelTypeLabelsAttribute(): string
+    {
+        $types = $this->fuelTypes->pluck('fuel_type')
+            ->map(fn ($type) => ucfirst($type))
+            ->implode(', ');
+
+        return $types ?: 'N/A';
+    }
+
+    public function allowedFuelTypes(): array
+    {
+        return $this->fuelTypes->pluck('fuel_type')->all();
     }
 
     /**

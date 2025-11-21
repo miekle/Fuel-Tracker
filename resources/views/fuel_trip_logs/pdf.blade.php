@@ -121,61 +121,67 @@
         <p>Generated on {{ now()->format('F d, Y \a\t g:i A') }}</p>
     </div>
 
-    <!-- Detailed Logs Table -->
-    <table>
-        <thead>
-            <tr>
-                <th>Trip Ticket #</th>
-                <th>Delivery Receipt #</th>
-                <th>Purchase Order</th>
-                <th>Date</th>
-                <th>Vehicle</th>
-                <th>Driver</th>
-                <th>Department</th>
-                <th>Time Used</th>
-                <th>Odometer (Start → End)</th>
-                <th>Distance</th>
-                <th>Route/Destination</th>
-                <th>Fuel Consumption</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach ($logs as $log)
+    @if ($logs->isEmpty())
+        <div class="alert alert-secondary text-center" role="alert" style="margin-top:20px;">
+            No fuel trip logs found for the selected criteria.
+        </div>
+    @else
+        <!-- Detailed Logs Table -->
+        <table>
+            <thead>
                 <tr>
-                    <td>{{ $log->trip_ticket_number ?? 'N/A' }}</td>
-                    <td>{{ $log->delivery_receipt_number ?? 'N/A' }}</td>
-                    <td>{{ $log->purchaseOrder->purchase_order_number ?? 'N/A' }}</td>
-                    <td>{{ \Carbon\Carbon::parse($log->date_fueled)->format('M d, Y') }}</td>
-                    <td>{{ $log->vehicle->brand }} {{ $log->vehicle->model }} ({{ $log->vehicle->plate_number }})</td>
-                    <td>{{ $log->driver->name }} ({{ $log->driver->driver_code }})</td>
-                    <td>{{ $log->department->department_code ?? 'N/A' }}</td>
-                    <td>{{ \Carbon\Carbon::parse($log->time_departed)->format('g:i A') }} – {{ \Carbon\Carbon::parse($log->time_returned)->format('g:i A') }}</td>
-                    <td>
-                        @if(!is_null($log->start_odometer) && !is_null($log->end_odometer))
-                            {{ number_format($log->start_odometer) }} → {{ number_format($log->end_odometer) }}
-                        @else
-                            N/A
-                        @endif
-                    </td>
-                    <td>
-                        @if(!is_null($log->start_odometer) && !is_null($log->end_odometer))
-                            {{ number_format(max(0, $log->end_odometer - $log->start_odometer)) }} km
-                        @else
-                            N/A
-                        @endif
-                    </td>
-                    <td>{{ $log->place_visited }}</td>
-                    <td>
-                        @if($log->status !== 'confirmed')
-                            Subject for Approval
-                        @else
-                            {{ ucfirst($log->fuel_type) }} {{ number_format($log->liters, 2) }}L / ₱{{ number_format($log->amount, 2) }}
-                        @endif
-                    </td>
+                    <th>Trip Ticket #</th>
+                    <th>Delivery Receipt #</th>
+                    <th>Purchase Order</th>
+                    <th>Date</th>
+                    <th>Vehicle</th>
+                    <th>Driver</th>
+                    <th>Department</th>
+                    <th>Time Used</th>
+                    <th>Odometer (Start → End)</th>
+                    <th>Distance</th>
+                    <th>Route/Destination</th>
+                    <th>Fuel Consumption</th>
                 </tr>
-            @endforeach
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach ($logs as $log)
+                    <tr>
+                        <td>{{ $log->trip_ticket_number ?? 'N/A' }}</td>
+                        <td>{{ $log->delivery_receipt_number ?? 'N/A' }}</td>
+                        <td>{{ $log->purchaseOrder->purchase_order_number ?? 'N/A' }}</td>
+                        <td>{{ \Carbon\Carbon::parse($log->date_fueled)->format('M d, Y') }}</td>
+                        <td>{{ $log->vehicle->brand }} {{ $log->vehicle->model }} ({{ $log->vehicle->plate_number }})</td>
+                        <td>{{ $log->driver->name }} ({{ $log->driver->driver_code }})</td>
+                        <td>{{ $log->department->department_code ?? 'N/A' }}</td>
+                        <td>{{ \Carbon\Carbon::parse($log->time_departed)->format('g:i A') }} – {{ \Carbon\Carbon::parse($log->time_returned)->format('g:i A') }}</td>
+                        <td>
+                            @if(!is_null($log->start_odometer) && !is_null($log->end_odometer))
+                                {{ number_format($log->start_odometer) }} → {{ number_format($log->end_odometer) }}
+                            @else
+                                N/A
+                            @endif
+                        </td>
+                        <td>
+                            @if(!is_null($log->start_odometer) && !is_null($log->end_odometer))
+                                {{ number_format(max(0, $log->end_odometer - $log->start_odometer)) }} km
+                            @else
+                                N/A
+                            @endif
+                        </td>
+                        <td>{{ $log->place_visited }}</td>
+                        <td>
+                            @if($log->status !== 'confirmed')
+                                Subject for Approval
+                            @else
+                                {{ ucfirst($log->fuel_type) }} {{ number_format($log->liters, 2) }}L / ₱{{ number_format($log->amount, 2) }}
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
 
     <!-- Receipt-style Summary -->
     <div class="summary-container">

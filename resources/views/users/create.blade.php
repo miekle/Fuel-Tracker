@@ -98,7 +98,12 @@
             </div>
 
             <div class="mb-4" id="department-container">
-                <label class="form-label">Assigned Department (for Staff)</label>
+                <label class="form-label d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span>Assigned Department (for Staff)</span>
+                    <button type="button" class="btn btn-link p-0" id="quickAddDepartmentBtn">
+                        None found? <span class="fw-semibold">➕ Create Department</span>
+                    </button>
+                </label>
                 <select id="assigned_department_id" name="assigned_department_id" class="form-select">
                     <option value="">— None —</option>
                     @foreach($departments as $department)
@@ -107,6 +112,7 @@
                         </option>
                     @endforeach
                 </select>
+                <div class="alert alert-success mt-2 d-none" id="quickAddDepartmentSuccess"></div>
             </div>
 
             <div class="d-flex justify-content-end gap-2">
@@ -121,6 +127,39 @@
     </div>
 </div>
 
+<!-- Quick Add Department Modal -->
+<div class="modal fade" id="quickAddDepartmentModal" tabindex="-1" aria-labelledby="quickAddDepartmentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="quickAddDepartmentModalLabel">Create Department</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger d-none" id="quickAddDepartmentErrors"></div>
+                <form id="quickAddDepartmentForm">
+                    <div class="mb-3">
+                        <label class="form-label">Department Name</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Department Head (optional)</label>
+                        <input type="text" name="department_head_name" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Admin Name (optional)</label>
+                        <input type="text" name="admin_name" class="form-control">
+                    </div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Department</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const roleSelect = document.getElementById('role');
@@ -129,6 +168,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('userForm');
     const password = document.getElementById('password');
     const confirmPassword = document.getElementById('password_confirmation');
+    const quickAddBtn = document.getElementById('quickAddDepartmentBtn');
+    const quickAddModalEl = document.getElementById('quickAddDepartmentModal');
+    const quickAddForm = document.getElementById('quickAddDepartmentForm');
+    const quickAddErrors = document.getElementById('quickAddDepartmentErrors');
+    const quickAddSuccess = document.getElementById('quickAddDepartmentSuccess');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
     function toggleDeptRequired() {
         if (roleSelect.value === 'staff') { 
@@ -158,6 +203,62 @@ document.addEventListener('DOMContentLoaded', function () {
             confirmPassword.setCustomValidity("");
         }
     });
+
+    if (quickAddBtn && quickAddModalEl && quickAddForm) {
+        const quickAddModal = new bootstrap.Modal(quickAddModalEl);
+
+        quickAddBtn.addEventListener('click', () => {
+            quickAddForm.reset();
+            quickAddErrors.classList.add('d-none');
+            quickAddErrors.textContent = '';
+            quickAddSuccess.classList.add('d-none');
+            quickAddSuccess.textContent = '';
+            quickAddModal.show();
+        });
+
+        quickAddForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            quickAddErrors.classList.add('d-none');
+            quickAddErrors.textContent = '';
+
+            const formData = new FormData(quickAddForm);
+
+            try {
+                const response = await fetch('{{ route('departments.store') }}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json',
+                    },
+                    body: formData,
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    const messages = data.errors
+                        ? Object.values(data.errors).flat().join(' ')
+                        : (data.message || 'Unable to create department.');
+                    quickAddErrors.textContent = messages;
+                    quickAddErrors.classList.remove('d-none');
+                    return;
+                }
+
+                const option = document.createElement('option');
+                option.value = data.id;
+                option.textContent = `${data.department_code} - ${data.name}`;
+                deptSelect.appendChild(option);
+                deptSelect.value = data.id;
+                quickAddModal.hide();
+                quickAddSuccess.textContent = `Department "${data.name}" added.`;
+                quickAddSuccess.classList.remove('d-none');
+                toggleDeptRequired();
+            } catch (error) {
+                quickAddErrors.textContent = 'Something went wrong. Please try again.';
+                quickAddErrors.classList.remove('d-none');
+            }
+        });
+    }
 });
 </script>
 

@@ -116,6 +116,7 @@
                     <th>Insurance Date</th>
                     <th>Fuel Type</th>
                     <th>Vehicle Type</th>
+                    <th>Repair Status</th>
                     <th>Department</th>
                 </tr>
             </thead>
@@ -134,8 +135,20 @@
                     <td>{{ $vehicle->engine_number }}</td>
                     <td>{{ $vehicle->insurance_policy_number }}</td>
                     <td>{{ $vehicle->insurance_date ? date('M d, Y', strtotime($vehicle->insurance_date)) : '-' }}</td>
-                    <td>{{ $vehicle->fuel_type }}</td>
+                    <td>{{ $vehicle->fuel_type_labels }}</td>
                     <td>{{ $vehicle->vehicle_type }}</td>
+                    <td>
+                        @php
+                            $latestStatus = $vehicle->latestRepair->status ?? null;
+                        @endphp
+                        @if($latestStatus === 'under-repair')
+                            <span class="badge bg-warning text-dark">Under Repair</span>
+                        @elseif($latestStatus === 'unserviceable')
+                            <span class="badge bg-danger">Unserviceable</span>
+                        @else
+                            <span class="badge bg-success">Available</span>
+                        @endif
+                    </td>
                     <td>
                         @if($vehicle->department)
                             <span class="fw-semibold">{{ $vehicle->department->department_code }}</span> 

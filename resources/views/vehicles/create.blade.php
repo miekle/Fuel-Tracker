@@ -115,12 +115,25 @@
             </div>
 
             <div class="mb-3">
-                <label class="form-label">Fuel Type</label>
-                <select name="fuel_type" class="form-select" required>
-                    <option value="Gasoline" {{ old('fuel_type') == 'Gasoline' ? 'selected' : '' }}>Gasoline</option>
-                    <option value="Diesel" {{ old('fuel_type') == 'Diesel' ? 'selected' : '' }}>Diesel</option>
-                    <option value="Premix" {{ old('fuel_type') == 'Premix' ? 'selected' : '' }}>Premix</option>
-                </select>
+                <label class="form-label">Fuel Types</label>
+                <div class="form-text mb-2">Select up to two fuel types per vehicle.</div>
+                @php
+                    $selectedFuelTypes = collect(old('fuel_types', []))->map(fn ($type) => strtolower($type));
+                @endphp
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="fuel_types[]" id="fuel_diesel" value="diesel" {{ $selectedFuelTypes->contains('diesel') ? 'checked' : '' }}>
+                    <label class="form-check-label" for="fuel_diesel">Diesel</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="fuel_types[]" id="fuel_gasoline" value="gasoline" {{ $selectedFuelTypes->contains('gasoline') ? 'checked' : '' }}>
+                    <label class="form-check-label" for="fuel_gasoline">Gasoline</label>
+                </div>
+                @error('fuel_types')
+                    <div class="text-danger small mt-1">{{ $message }}</div>
+                @enderror
+                @error('fuel_types.*')
+                    <div class="text-danger small mt-1">{{ $message }}</div>
+                @enderror
             </div>
 
             <div class="mb-3">

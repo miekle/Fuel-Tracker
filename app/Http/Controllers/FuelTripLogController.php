@@ -43,7 +43,7 @@ class FuelTripLogController extends Controller
 
     public function create()
     {
-        $vehicles = Vehicle::with(['department', 'latestRepair'])->get();
+        $vehicles = Vehicle::with(['department', 'latestRepair', 'fuelTypes'])->get();
         $drivers = Driver::where('department_id', Auth::user()->assigned_department_id)->get();
         $purchaseOrderAllocations = $this->availableAllocationsForUser(Auth::user());
 
@@ -86,9 +86,13 @@ class FuelTripLogController extends Controller
         }
 
         // Block under-repair vehicles
-        $vehicle = Vehicle::with('latestRepair')->findOrFail($request->vehicle_id);
+        $vehicle = Vehicle::with(['latestRepair', 'fuelTypes'])->findOrFail($request->vehicle_id);
         if ($vehicle->is_under_repair) {
             return back()->withErrors(['vehicle_id' => 'Selected vehicle is currently under repair.'])->withInput();
+        }
+
+        if (!in_array($request->fuel_type, $vehicle->allowedFuelTypes(), true)) {
+            return back()->withErrors(['fuel_type' => 'Selected fuel type is not allowed for this vehicle.'])->withInput();
         }
 
         // Vehicle conflict
@@ -121,6 +125,11 @@ class FuelTripLogController extends Controller
 
         if ($driverConflict) {
             return back()->withErrors(['overlap' => 'This driver is already scheduled during that time.'])->withInput();
+        }
+
+        $vehicle = Vehicle::with(['fuelTypes'])->findOrFail($request->vehicle_id);
+        if (!in_array($request->fuel_type, $vehicle->allowedFuelTypes(), true)) {
+            return back()->withErrors(['fuel_type' => 'Selected fuel type is not allowed for this vehicle.'])->withInput();
         }
 
         $amount = round(((float)$request->liters) * (float)$allocation->price_per_liter, 2);
@@ -157,7 +166,7 @@ class FuelTripLogController extends Controller
 
             return view('fuel_trip_logs.edit', [
                 'log' => $log,
-                'vehicles' => Vehicle::with(['department','latestRepair'])->get(),
+                'vehicles' => Vehicle::with(['department','latestRepair','fuelTypes'])->get(),
                 'drivers' => Driver::all(),
                 'purchaseOrderAllocations' => $allocations,
             ]);

@@ -28,12 +28,20 @@ class DepartmentController extends Controller
 
         $code = Department::generateDepartmentCode($request->name);
 
-        Department::create([
+        $department = Department::create([
             'name' => $request->name,
             'department_code' => $code,
             'department_head_name' => $request->department_head_name ?: null,
             'admin_name' => $request->admin_name ?: null,
         ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $department->id,
+                'name' => $department->name,
+                'department_code' => $department->department_code,
+            ], 201);
+        }
 
         return redirect()->route('departments.index')->with('success', 'Department created successfully.');
     }

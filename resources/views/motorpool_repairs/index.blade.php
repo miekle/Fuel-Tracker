@@ -120,7 +120,7 @@
                     <td>{{ $repair->id }}</td>
                     <td>{{ $repair->vehicle->brand }} {{ $repair->vehicle->model }} ({{ $repair->vehicle->plate_number }})</td>
                     <td>
-                        <span class="badge bg-info">{{ $repair->vehicle->fuel_type ?? 'N/A' }}</span>
+                        <span class="badge bg-info">{{ $repair->vehicle->fuel_type_labels ?? 'N/A' }}</span>
                     </td>
                     <td>{{ $repair->action_taken }}</td>
                     <td>{{ $repair->date_received->format('M d, Y H:i') }}</td>

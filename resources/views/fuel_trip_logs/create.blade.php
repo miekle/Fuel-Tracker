@@ -111,15 +111,15 @@
                     @foreach($vehicles as $vehicle)
                         @php
                             $under = $vehicle->is_under_repair;
-                            $vehicleFuel = strtolower($vehicle->fuel_type);
+                            $fuelList = $vehicle->fuelTypes->pluck('fuel_type')->map(fn($type) => strtolower($type))->implode(',');
                         @endphp
                         <option value="{{ $vehicle->id }}"
-                                data-fuel-type="{{ $vehicleFuel }}"
+                                data-fuel-types="{{ $fuelList }}"
                                 {{ old('vehicle_id') == $vehicle->id ? 'selected' : '' }}
                                 {{ $under ? 'disabled' : '' }}>
                             {{ $vehicle->vehicle_code }} - {{ $vehicle->brand }} {{ $vehicle->model }}
                             ({{ $vehicle->department->department_code ?? 'No Department' }})
-                            [Fuel: {{ strtoupper($vehicleFuel) }}]{{ $under ? ' - Under Repair' : '' }}
+                            [Fuel: {{ $vehicle->fuel_type_labels }}]{{ $under ? ' - Under Repair' : '' }}
                         </option>
                     @endforeach
                 </select>
@@ -189,8 +189,6 @@
                     <label class="form-label">Fuel Type</label>
                     <select id="fuel_type_display" class="form-select" disabled>
                         <option value="">Select fuel type</option>
-                        <option value="diesel" {{ strtolower(old('fuel_type')) == 'diesel' ? 'selected' : '' }}>Diesel</option>
-                        <option value="gasoline" {{ strtolower(old('fuel_type')) == 'gasoline' ? 'selected' : '' }}>Gasoline</option>
                     </select>
                     <input type="hidden" name="fuel_type" id="fuel_type" value="{{ old('fuel_type') ? strtolower(old('fuel_type')) : '' }}">
                     @error('fuel_type')
@@ -250,19 +248,61 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    function buildFuelTypeOptions(types) {
+        if (!fuelTypeDisplay) return;
+        const uniqueTypes = [...new Set((types || []).filter(Boolean).map(type => type.toLowerCase()))];
+
+        fuelTypeDisplay.innerHTML = '';
+        const createOption = (value, label) => {
+            const opt = document.createElement('option');
+            opt.value = value;
+            opt.textContent = label;
+            return opt;
+        };
+
+        if (uniqueTypes.length === 0) {
+            fuelTypeDisplay.appendChild(createOption('', 'No fuel types'));
+            fuelTypeDisplay.disabled = true;
+            setFuelType('');
+            return;
+        }
+
+        uniqueTypes.forEach(type => {
+            fuelTypeDisplay.appendChild(createOption(type, type.charAt(0).toUpperCase() + type.slice(1)));
+        });
+
+        if (uniqueTypes.length === 1) {
+            fuelTypeDisplay.disabled = true;
+            setFuelType(uniqueTypes[0]);
+        } else {
+            fuelTypeDisplay.disabled = false;
+            const current = fuelTypeHidden.value && uniqueTypes.includes(fuelTypeHidden.value)
+                ? fuelTypeHidden.value
+                : uniqueTypes[0];
+            fuelTypeDisplay.value = current;
+            setFuelType(current);
+        }
+    }
+
     function syncFuelType() {
         if (!vehicleSelect || !fuelTypeDisplay || !fuelTypeHidden) return;
         const selectedOption = vehicleSelect.options[vehicleSelect.selectedIndex];
         if (selectedOption && selectedOption.value) {
-            const fuelType = selectedOption.getAttribute('data-fuel-type') || '';
-            setFuelType(fuelType);
-        } else if (fuelTypeHidden && fuelTypeHidden.value) {
-            setFuelType(fuelTypeHidden.value);
+            const rawTypes = (selectedOption.getAttribute('data-fuel-types') || '')
+                .split(',')
+                .map(type => type.trim())
+                .filter(Boolean);
+            buildFuelTypeOptions(rawTypes);
         } else {
-            setFuelType('');
+            buildFuelTypeOptions([]);
         }
         updatePurchaseOrderDetails();
     }
+
+    fuelTypeDisplay && fuelTypeDisplay.addEventListener('change', function () {
+        setFuelType(this.value);
+        updatePurchaseOrderDetails();
+    });
 
     function updatePurchaseOrderDetails() {
         if (!purchaseOrderSelect) return;

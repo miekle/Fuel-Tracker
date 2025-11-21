@@ -11,7 +11,17 @@ class MotorpoolRepairController extends Controller
 {
     public function index()
     {
-        $repairs = MotorpoolRepair::with(['vehicle', 'recorder'])->latest()->get();
+        $user = Auth::user();
+
+        $repairs = MotorpoolRepair::with(['vehicle.department', 'vehicle.fuelTypes', 'recorder'])
+            ->when($user->role === 'staff', function ($query) use ($user) {
+                $query->whereHas('vehicle', function ($vehicleQuery) use ($user) {
+                    $vehicleQuery->where('department_id', $user->assigned_department_id);
+                });
+            })
+            ->latest()
+            ->get();
+
         return view('motorpool_repairs.index', compact('repairs'));
     }
 
@@ -21,7 +31,7 @@ class MotorpoolRepairController extends Controller
             abort(403, 'Only motorpool users can add repair records.');
         }
         
-        $vehicles = Vehicle::all();
+        $vehicles = Vehicle::with(['latestRepair', 'fuelTypes'])->get();
         return view('motorpool_repairs.create', compact('vehicles'));
     }
 
@@ -71,7 +81,7 @@ class MotorpoolRepairController extends Controller
             abort(403, 'Only motorpool users can edit repair records.');
         }
         
-        $vehicles = Vehicle::all();
+        $vehicles = Vehicle::with(['latestRepair', 'fuelTypes'])->get();
         return view('motorpool_repairs.edit', compact('motorpoolRepair', 'vehicles'));
     }
 

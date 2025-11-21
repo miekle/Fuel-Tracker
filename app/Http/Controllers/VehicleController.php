@@ -10,7 +10,7 @@ class VehicleController extends Controller
 {
     public function index()
     {
-        $vehicles = Vehicle::with('department')->latest()->get();
+        $vehicles = Vehicle::with(['department', 'latestRepair'])->latest()->get();
         return view('vehicles.index', compact('vehicles'));
     }
 
@@ -34,7 +34,8 @@ class VehicleController extends Controller
             'engine_number'           => 'required|string|max:100',
             'insurance_policy_number' => 'required|string|max:100',
             'insurance_date'          => 'required|date',
-            'fuel_type'               => 'required|string',
+            'fuel_types'              => 'required|array|min:1|max:2',
+            'fuel_types.*'            => 'required|string|in:gasoline,diesel',
             'vehicle_type'            => 'required|string|max:100',
             'department_id'           => 'nullable|exists:departments,id',
         ]);
@@ -42,7 +43,7 @@ class VehicleController extends Controller
         // Generate vehicle code
         $code = Vehicle::generateVehicleCode($request->brand, $request->model);
 
-        Vehicle::create([
+        $vehicle = Vehicle::create([
             'vehicle_code'            => $code,
             'brand'                   => $request->brand,
             'model'                   => $request->model,
@@ -55,10 +56,17 @@ class VehicleController extends Controller
             'engine_number'           => $request->engine_number,
             'insurance_policy_number' => $request->insurance_policy_number,
             'insurance_date'          => $request->insurance_date,
-            'fuel_type'               => $request->fuel_type,
             'vehicle_type'            => $request->vehicle_type,
             'department_id'           => $request->department_id, // can be null
         ]);
+
+        $vehicle->fuelTypes()->createMany(
+            collect($request->fuel_types)
+                ->unique()
+                ->map(fn ($type) => ['fuel_type' => strtolower($type)])
+                ->values()
+                ->toArray()
+        );
 
         return redirect()
             ->route('vehicles.index')
