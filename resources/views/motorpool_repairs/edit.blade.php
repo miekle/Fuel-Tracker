@@ -80,24 +80,20 @@
                 @enderror
             </div>
 
-            <!-- Action Taken -->
+            <!-- Inspection Findings -->
             <div class="mb-3">
-                <label for="action_taken" class="form-label">Action Taken</label>
-                <textarea name="action_taken" id="action_taken" rows="3" class="form-control" required>{{ old('action_taken', $motorpoolRepair->action_taken) }}</textarea>
-                @error('action_taken')
+                <label for="inspection_findings" class="form-label">Inspection Findings</label>
+                <textarea name="inspection_findings" id="inspection_findings" rows="3" class="form-control" required>{{ old('inspection_findings', $motorpoolRepair->inspection_findings) }}</textarea>
+                @error('inspection_findings')
                     <div class="text-danger small mt-1">{{ $message }}</div>
                 @enderror
             </div>
 
-            <!-- Status -->
+            <!-- Recommended Action -->
             <div class="mb-3">
-                <label for="status" class="form-label">Status</label>
-                <select name="status" id="status" class="form-select" required>
-                    <option value="under-repair" {{ old('status', $motorpoolRepair->status) === 'under-repair' ? 'selected' : '' }}>Under Repair</option>
-                    <option value="released" {{ old('status', $motorpoolRepair->status) === 'released' ? 'selected' : '' }}>Released</option>
-                    <option value="unserviceable" {{ old('status', $motorpoolRepair->status) === 'unserviceable' ? 'selected' : '' }}>Unserviceable</option>
-                </select>
-                @error('status')
+                <label for="recommended_action" class="form-label">Recommended Action</label>
+                <textarea name="recommended_action" id="recommended_action" rows="3" class="form-control" required>{{ old('recommended_action', $motorpoolRepair->recommended_action) }}</textarea>
+                @error('recommended_action')
                     <div class="text-danger small mt-1">{{ $message }}</div>
                 @enderror
             </div>
@@ -122,16 +118,6 @@
                 @enderror
             </div>
 
-            <!-- Date of Release -->
-            <div class="mb-3">
-                <label for="date_of_release" class="form-label">Date of Release</label>
-                <input type="datetime-local" name="date_of_release" id="date_of_release" class="form-control" 
-                       value="{{ old('date_of_release', $motorpoolRepair->date_of_release?->format('Y-m-d\TH:i')) }}">
-                @error('date_of_release')
-                    <div class="text-danger small mt-1">{{ $message }}</div>
-                @enderror
-            </div>
-
             <div class="d-flex justify-content-end gap-2">
                 <a href="{{ route('motorpool_repairs.index') }}" class="btn btn-outline-secondary">Cancel</a>
                 <button type="submit" class="btn btn-primary">
@@ -148,18 +134,13 @@
 document.addEventListener('DOMContentLoaded', function() {
     const dateReceivedInput = document.getElementById('date_received');
     const estimatedCompletionInput = document.getElementById('estimated_completion_date');
-    const dateOfReleaseInput = document.getElementById('date_of_release');
-
-    // Function to update min date for estimated completion and date of release
+    // Function to update min date for estimated completion
     function updateMinDates() {
         const dateReceived = dateReceivedInput.value;
         if (dateReceived) {
             // Extract just the date part from datetime-local for the date input
             const dateOnly = dateReceived.split('T')[0];
             estimatedCompletionInput.min = dateOnly;
-            
-            // For date of release, use the full datetime-local format
-            dateOfReleaseInput.min = dateReceived;
         }
     }
 

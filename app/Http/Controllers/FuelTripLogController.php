@@ -9,6 +9,7 @@ use App\Models\Driver;
 use App\Models\Vehicle;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderAllocation;
+use App\Models\MotorpoolRepair;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 
@@ -85,10 +86,16 @@ class FuelTripLogController extends Controller
             return back()->withErrors(['liters' => 'Requested liters exceed remaining liters in this Purchase Order allocation.'])->withInput();
         }
 
-        // Block under-repair vehicles
+        // Block under-repair vehicles (current status check)
         $vehicle = Vehicle::with(['latestRepair', 'fuelTypes'])->findOrFail($request->vehicle_id);
         if ($vehicle->is_under_repair) {
             return back()->withErrors(['vehicle_id' => 'Selected vehicle is currently under repair.'])->withInput();
+        }
+
+        // Check if vehicle was under repair on the date_fueled date
+        $repairConflict = $this->checkVehicleRepairConflict($request->vehicle_id, $request->date_fueled);
+        if ($repairConflict) {
+            return back()->withErrors(['date_fueled' => $repairConflict])->withInput();
         }
 
         if (!in_array($request->fuel_type, $vehicle->allowedFuelTypes(), true)) {
@@ -248,6 +255,12 @@ class FuelTripLogController extends Controller
 
         if ($driverConflict) {
             return back()->withErrors(['overlap' => 'This driver is already scheduled during that time.'])->withInput();
+        }
+
+        // Check if vehicle was under repair on the date_fueled date
+        $repairConflict = $this->checkVehicleRepairConflict($request->vehicle_id, $request->date_fueled);
+        if ($repairConflict) {
+            return back()->withErrors(['date_fueled' => $repairConflict])->withInput();
         }
 
         $amount = round(((float)$request->liters) * (float)$allocation->price_per_liter, 2);
@@ -485,5 +498,70 @@ class FuelTripLogController extends Controller
             'start_date' => $startDate,
             'end_date' => $endDate,
         ];
+    }
+
+    /**
+     * Check if a vehicle was under repair on a specific date
+     * 
+     * @param int $vehicleId
+     * @param string $dateFueled (Y-m-d format)
+     * @return string|null Error message if conflict exists, null otherwise
+     */
+    protected function checkVehicleRepairConflict(int $vehicleId, string $dateFueled): ?string
+    {
+        $fueledDate = Carbon::parse($dateFueled)->startOfDay();
+        
+        // Find all repairs for this vehicle
+        $repairs = MotorpoolRepair::where('vehicle_id', $vehicleId)
+            ->whereIn('status', ['under-repair', 'unserviceable', 'released'])
+            ->get();
+
+        foreach ($repairs as $repair) {
+            $dateReceived = Carbon::parse($repair->date_received)->startOfDay();
+            
+            // Determine the end date of the repair period
+            $repairEndDate = null;
+            
+            if ($repair->status === 'released') {
+                // If released, repair period ends on date_of_release
+                if ($repair->date_of_release) {
+                    $repairEndDate = Carbon::parse($repair->date_of_release)->startOfDay();
+                } else {
+                    // If released but no release date, skip (shouldn't happen but handle gracefully)
+                    continue;
+                }
+            } elseif (in_array($repair->status, ['under-repair', 'unserviceable'])) {
+                if ($repair->date_of_release) {
+                    // If under repair/unserviceable but has release date, repair period ends there
+                    $repairEndDate = Carbon::parse($repair->date_of_release)->startOfDay();
+                } else {
+                    // If still under repair/unserviceable with no release date, it's ongoing
+                    // Any date on or after date_received is invalid
+                    if ($fueledDate->greaterThanOrEqualTo($dateReceived)) {
+                        $statusLabel = ucfirst(str_replace('-', ' ', $repair->status));
+                        $receivedDate = $dateReceived->format('M d, Y');
+                        return "This vehicle was {$statusLabel} starting from {$receivedDate}. Cannot create fuel trip log for this date.";
+                    }
+                    continue; // Date is before repair started, no conflict
+                }
+            }
+
+            // Check if the fueled date falls within the repair period (date_received to repairEndDate)
+            if ($repairEndDate) {
+                if ($fueledDate->greaterThanOrEqualTo($dateReceived) && $fueledDate->lessThanOrEqualTo($repairEndDate)) {
+                    $statusLabel = ucfirst(str_replace('-', ' ', $repair->status));
+                    $receivedDate = $dateReceived->format('M d, Y');
+                    $endDate = $repairEndDate->format('M d, Y');
+                    
+                    if ($repair->status === 'released') {
+                        return "This vehicle was under repair from {$receivedDate} to {$endDate}. Cannot create fuel trip log for this date.";
+                    } else {
+                        return "This vehicle was {$statusLabel} from {$receivedDate} to {$endDate}. Cannot create fuel trip log for this date.";
+                    }
+                }
+            }
+        }
+
+        return null; // No conflict found
     }
 }

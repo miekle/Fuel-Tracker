@@ -14,6 +14,10 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
+        if ($user->hasRole('motorpool')) {
+            return redirect()->route('motorpool_repairs.index');
+        }
+
         $fuelLogsQuery = FuelTripLog::query()->with(['vehicle', 'driver', 'recorder']);
 
         if ($user->role === 'staff') {

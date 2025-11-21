@@ -79,11 +79,20 @@
                 @enderror
             </div>
 
-            <!-- Action Taken -->
+            <!-- Inspection Findings -->
             <div class="mb-3">
-                <label for="action_taken" class="form-label">Action Taken</label>
-                <textarea name="action_taken" id="action_taken" rows="3" class="form-control" required>{{ old('action_taken') }}</textarea>
-                @error('action_taken')
+                <label for="inspection_findings" class="form-label">Inspection Findings</label>
+                <textarea name="inspection_findings" id="inspection_findings" rows="3" class="form-control" required>{{ old('inspection_findings') }}</textarea>
+                @error('inspection_findings')
+                    <div class="text-danger small mt-1">{{ $message }}</div>
+                @enderror
+            </div>
+
+            <!-- Recommended Action / Action Taken -->
+            <div class="mb-3">
+                <label for="recommended_action" class="form-label" id="recommended-label">Recommended Action</label>
+                <textarea name="recommended_action" id="recommended_action" rows="3" class="form-control" required>{{ old('recommended_action') }}</textarea>
+                @error('recommended_action')
                     <div class="text-danger small mt-1">{{ $message }}</div>
                 @enderror
             </div>
@@ -98,8 +107,28 @@
                 @enderror
             </div>
 
+            <!-- Quick completion toggle -->
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="already_completed" name="already_completed" value="1" {{ old('already_completed') ? 'checked' : '' }}>
+                <label class="form-check-label" for="already_completed">
+                    Repair already completed?
+                </label>
+            </div>
+
+            <div id="completion-fields" class="{{ old('already_completed') ? '' : 'd-none' }}">
+                <!-- Date of Release -->
+                <div class="mb-3">
+                    <label for="date_of_release" class="form-label">Date of Release</label>
+                    <input type="datetime-local" name="date_of_release" id="date_of_release" class="form-control"
+                           value="{{ old('date_of_release') }}">
+                    @error('date_of_release')
+                        <div class="text-danger small mt-1">{{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+
             <!-- Estimated Completion -->
-            <div class="mb-3">
+            <div class="mb-3" id="estimated-wrapper">
                 <label for="estimated_completion_date" class="form-label">Estimated Completion Date</label>
                 <input type="date" name="estimated_completion_date" id="estimated_completion_date" class="form-control" 
                        value="{{ old('estimated_completion_date') }}" min="">
@@ -124,6 +153,12 @@
 document.addEventListener('DOMContentLoaded', function() {
     const dateReceivedInput = document.getElementById('date_received');
     const estimatedCompletionInput = document.getElementById('estimated_completion_date');
+    const alreadyCompletedToggle = document.getElementById('already_completed');
+    const completionFields = document.getElementById('completion-fields');
+    const estimatedWrapper = document.getElementById('estimated-wrapper');
+    const dateOfReleaseInput = document.getElementById('date_of_release');
+    const recommendedLabel = document.getElementById('recommended-label');
+    const recommendedTextarea = document.getElementById('recommended_action');
 
     // Function to update min date for estimated completion
     function updateMinDate() {
@@ -140,6 +175,23 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Set initial min date
     updateMinDate();
+
+    function toggleCompletionFields() {
+        const isCompleted = alreadyCompletedToggle.checked;
+        completionFields.classList.toggle('d-none', !isCompleted);
+        estimatedWrapper.classList.toggle('d-none', isCompleted);
+        dateOfReleaseInput.required = isCompleted;
+
+        if (recommendedLabel) {
+            recommendedLabel.textContent = isCompleted ? 'Action Taken' : 'Recommended Action';
+        }
+        if (!isCompleted && dateOfReleaseInput) {
+            dateOfReleaseInput.value = '';
+        }
+    }
+
+    alreadyCompletedToggle.addEventListener('change', toggleCompletionFields);
+    toggleCompletionFields();
 });
 </script>
 @endsection

@@ -94,27 +94,18 @@
         </div>
     @endif
 
-    <div class="card mb-4">
-        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <!-- Enhanced Status Filter -->
-                <div class="btn-group filter-toggle" role="group" aria-label="Status filter">
-                    <a href="{{ route('fuel_trip_logs.index', ['status' => 'pending']) }}"
-                       class="btn btn-sm {{ ($status ?? 'pending') === 'pending' ? 'btn-primary' : 'btn-outline-primary' }}">
-                        <i class="bi bi-hourglass-split"></i> Pending 
-                        <span class="badge bg-light text-primary ms-1">{{ $pendingCount ?? 0 }}</span>
-                    </a>
-                    <a href="{{ route('fuel_trip_logs.index', ['status' => 'confirmed']) }}"
-                       class="btn btn-sm {{ ($status ?? 'pending') === 'confirmed' ? 'btn-success' : 'btn-outline-success' }}">
-                        <i class="bi bi-check-circle"></i> Confirmed 
-                        <span class="badge bg-light text-success ms-1">{{ $confirmedCount ?? 0 }}</span>
-                    </a>
-                </div>
+    @php
+        $statusOptions = [
+            'pending' => ['label' => 'Pending', 'count' => $pendingCount ?? 0, 'icon' => 'bi-hourglass-split'],
+            'confirmed' => ['label' => 'Confirmed', 'count' => $confirmedCount ?? 0, 'icon' => 'bi-check-circle'],
+        ];
+    @endphp
 
-                <div class="search-wrapper">
-                    <i class="bi bi-search"></i>
-                    <input type="text" name="search" id="search-input" class="form-control" placeholder="Search logs...">
-                </div>
+    <div class="card mb-3">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="search-wrapper">
+                <i class="bi bi-search"></i>
+                <input type="text" name="search" id="search-input" class="form-control" placeholder="Search logs...">
             </div>
 
             <div class="export-buttons">
@@ -126,6 +117,24 @@
                     <i class="bi bi-download"></i> Export All
                 </a>
             </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <ul class="nav nav-pills gap-2 flex-wrap">
+                @foreach($statusOptions as $key => $config)
+                    <li class="nav-item">
+                        <a class="nav-link {{ ($status ?? 'pending') === $key ? 'active' : '' }}"
+                           href="{{ route('fuel_trip_logs.index', ['status' => $key]) }}">
+                            {{ $config['label'] }}
+                            <span class="badge bg-light text-dark ms-2">
+                                {{ number_format($config['count']) }}
+                            </span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
         </div>
     </div>
 
